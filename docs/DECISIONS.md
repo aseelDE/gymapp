@@ -1,0 +1,207 @@
+# Decision log
+
+Decided in conversation on 2026-12-11. The authority when documents disagree.
+Each entry records what was chosen, why, and what was rejected — so a future
+change is made knowingly rather than by accident.
+
+## Product
+
+**D1 — The app's job is attendance first, analytics second.**
+The user's stated problem is not capability or knowledge: he dislikes going to
+the gym. He has a one-year membership bought in Sep 2026 and had attended for
+one week by Dec 2026. So the product is optimised for the moment of logging a
+visit, not for the richness of the data. One tap, no form.
+*Rejected:* opening on a dashboard, requiring a workout log to count a visit.
+
+**D2 — Three attendance states, not two.**
+`went` / `missed` / `rest`. A miss is recorded deliberately, with an optional
+reason chip (tired, busy, travel, sick, sore, no motivation, gym closed).
+Reason: an unlogged day and a skipped day are different facts, and only the
+recorded version makes adherence honest or reveals *which weekday* he fails on.
+A pattern of red Thursdays is a schedule bug, not a willpower problem.
+*Rejected:* inferring misses from gaps in the log.
+
+**D3 — A missed day is called "Missed".**
+Neutral wording, chosen over the user's own suggestion of "Disappointment day"
+after discussion. Reason: the data is only honest if he keeps tapping the
+button, and a shaming label makes people avoid the app exactly when the data
+matters most. The red calendar dot carries the message without words.
+*Note:* this was the user's call after hearing the argument; he agreed.
+
+**D4 — Rest days are quiet.**
+Fri and Sun show "Rest day" with no action buttons and no prompts. Steps,
+weight and food can still be logged, which keeps the log streak alive without
+pretending he trained.
+*Rejected:* recovery prompts (walk/water/stretch) as nagging.
+
+**D5 — Goal countdown is the hero stat on Today.**
+"5.0 kg to go · 73 days" above everything else. Chosen over streak, cost per
+visit and weekly attendance, because a streak is demoralising the day it breaks
+and the goal is the reason he is going at all. The other three are stat tiles
+below it.
+
+**D6 — Body measurements (waist, chest, arm, thigh) are out of scope.**
+Originally proposed to catch recomposition that the scale hides. Dropped
+because the user has biweekly Boditrax scans, which measure fat mass and muscle
+mass directly — a strictly better signal than a tape measure.
+
+**D7 — Goals are tracked on three tracks: fat mass, scale weight, strength.**
+Fat mass is primary. Reason: a scale-only goal can be satisfied by losing
+muscle and water, which is what an aggressive cut does and why the weight
+returns. Strength PRs are the third track because in a 10-week beginner block
+they move faster and more visibly than body composition.
+
+**D8 — Two goals, both editable.**
+Mid: **92 kg by 22 Feb 2027** (15 Ramadan 1448). Long: **15% body fat**, with
+the target weight computed from measured lean mass, not from height.
+Reason for the long goal being a body-fat percentage: BMI's "healthy" range for
+182 cm is 61–82.5 kg, and the bottom of that range would require losing ~36 kg,
+mostly muscle. Only the top edge is relevant to a lifter, so the useful target
+is `lean mass ÷ (1 − 0.15)` — about 83–86 kg on current estimates, to be fixed
+by the first scan.
+
+**D9 — Ramadan is a normal training block, not a maintenance phase.**
+Initially specced as maintenance; corrected by the user, who trains at night
+after iftar. Phases therefore carry a `rateMultiplier`, defaulting to 1.0, that
+can be lowered if a block genuinely goes badly. Ramadan 1448 begins 8 Feb 2027,
+so it covers the final two weeks before the mid-goal date.
+*Consequence:* the mid-goal projection improved from ~92.5 kg to ~91 kg, which
+makes 92 kg a comfortable target rather than a tight one.
+
+**D10 — Fitness-band calories are logged but never spendable.**
+Steps and band calories are entered manually from a Xiaomi band. Band calories
+are shown as a trend only. See `CALCULATIONS.md` for the reasoning: wrist
+trackers overestimate burn, and TDEE already includes training, so adding them
+to the food budget double-counts the same activity.
+*Steps are used properly*: the 7-day step average selects the activity
+multiplier instead of the user guessing it — a ~600 kcal spread.
+
+**D11 — No historical data seeding.**
+The user's Mar 2026 cycle (98 → 93 kg, ~6 kg fat in two months) informs the
+*projection rate* but is not entered as data. His decision.
+
+**D12 — Schedule: gym Sat/Mon/Tue/Wed/Thu, rest Fri/Sun.**
+Five days, chosen by the user over a recommended four. Push/Pull/Legs runs as a
+*continuous rotation* across those five days rather than a fixed weekly plan,
+so each muscle group is trained ~1.7×/week. The app computes the next day in
+the rotation from history so he never has to.
+*Flagged at the time:* five days is a lot for someone restarting on a
+motivation problem. Resolution: the miss-logging will answer it within three
+weeks, and the schedule is editable, so dropping to four costs nothing.
+
+**D13 — Split content follows what the user actually does.**
+Push = chest + triceps. Pull = back + biceps. Legs = legs + **shoulders**.
+Shoulders on leg day is unconventional — a recommendation to move shoulder
+press to Push day was made and declined. It is a legitimate arrangement (it
+keeps Push short) and all exercise names are free text anyway.
+
+**D14 — Cardio lives on the lifting session, not its own day.**
+20–25 minutes, logged in a separate cardio block on the same session, so
+cardio minutes total separately and never pollute strength numbers. A
+cardio-only day still counts as a visit.
+
+## Technical
+
+**D15 — Offline means "runs with no network", not "never touched the internet".**
+The code is downloaded once over HTTPS; the data never leaves the phone. This
+distinction was put to the user explicitly and accepted.
+*Rejected:* a pure `file://` copy on the phone (iOS makes local HTML files
+unusable in practice and local storage is easily lost); LAN hosting from the
+laptop (a plain-HTTP origin is not a secure context, so no service worker, so
+no offline).
+
+**D16 — A home-screen PWA, not a single HTML file.**
+iPhone forced this: `index.html` + `manifest.json` + `sw.js` + icons. Originally
+specced as one portable file; abandoned once the target device was known to be
+an iPhone.
+
+**D17 — GitHub Pages is the host.**
+Free, permanent, HTTPS, and gives version history for free. Alternatives
+offered: Cloudflare Pages, Netlify.
+
+**D18 — localStorage, with mandatory export/import.**
+Chosen for simplicity. The risk is real and accepted: iOS may clear storage
+under space pressure, and deleting the home-screen icon destroys the data. The
+app therefore prompts for a JSON backup every two weeks.
+
+**D19 — No notifications, no haptics.**
+Web push needs a server, which breaks the offline requirement; iOS gives web
+apps no vibration API. The goal countdown does the reminding instead. Told to
+the user up front.
+
+**D20 — Design: dark glass, electric blue accent.**
+Chosen from three directions (dark glass / bold blocks / clean minimal) and
+four accents. Native iOS patterns throughout — collapsing large titles, bottom
+sheets, safe-area insets, spring motion, Fitness-style progress arcs.
+See `DESIGN.md`.
+
+**D21 — English only.** Gym and Boditrax terminology already reaches him in
+English, so nothing needs translating in his head. Arabic and a bilingual
+toggle were both offered and declined.
+
+**D22 — Build everything in one pass.**
+The user chose the full seven screens before Sunday 13 Dec over a staged
+core-first build.
+
+---
+
+## Added 2026-12-11, after the main plan
+
+**D23 — The fat-loss rate is learned, not hardcoded.**
+The user asked for this directly: 0.7 kg/week is a guess from one past cycle.
+The app fits a weighted regression through his own scan history and shrinks it
+toward the 0.7 prior while scans are few, naming the source in the UI.
+See `CALCULATIONS.md` § 9.
+
+**D24 — Progressive overload engine is in.**
+Double progression per exercise, suggesting today's weight and reps from last
+session's performance, always overridable. Chosen as the highest-value training
+feature: beginners stall mostly by repeating the same weight by default.
+
+**D25 — Plateau detector is in.**
+Fires only when intake was genuinely controlled, so it can distinguish "the
+diet stopped working" from "the diet stopped being followed" — and says which.
+Offers a 150 kcal cut or a planned diet break.
+
+**D26 — EWMA replaces the 7-day mean for the weight trend.**
+Not a feature, a better formula for one already specced. α = 0.25, tolerant of
+missing days.
+
+**D27 — PR detection on save.**
+Trivial addition on top of the PR table already in the spec, with 0.5 kg
+hysteresis on estimated 1RM so rounding noise doesn't fake a PR.
+
+**Deliberately declined** (offered and not taken, so don't re-propose without
+asking): weekly volume per muscle group, deload/fatigue flag from energy and
+resting HR, consistency score in place of the streak.
+
+**No third-party libraries.** Confirmed with the user: the offline requirement
+and the no-build-step rule mean everything is plain JS. Charts, regression,
+EWMA and date maths are all hand-written. "Skills" are instruction sets for
+Claude, not runtime dependencies — nothing is downloaded into the app.
+
+**D28 — `frontend-design` and `webapp-testing` skills installed** (from
+github.com/anthropics/skills, with the user's explicit permission). The first
+is used to raise UI quality and is the source of the design revision in
+`DESIGN.md`; the second drives a real browser with Playwright so layout
+breakage is caught here rather than on the user's phone.
+*Also considered and declined:* community "awesome Claude skills" lists — large
+but almost entirely SaaS and workflow integrations, nothing relevant to a
+vanilla offline PWA.
+
+**D29 — No third-party runtime libraries, but for a stated reason.**
+Correction to an earlier overstatement: offline forbids *fetching at runtime*,
+not bundling. Libraries were assessed on merit and declined: uPlot (25–45 KB,
+MIT, no build step) draws to canvas, which forfeits the CSS control the design
+needs; Chart.js is heavier with the same objection; Framework7 and Konsta UI
+are heavy and Konsta needs a Tailwind build; a stats package is not worth
+importing for 20 lines of regression; Workbox needs a build step. Seven small
+hand-written SVG charts and a 40-line service worker win on control and on
+nine-months-unmaintained reliability.
+
+**D30 — One bundled display typeface for numerals.**
+Interface text stays on the iOS system stack so the app still reads as native;
+large figures get one open-licence display face, bundled and subset to the
+glyphs used (~8–15 KB). Rejected: system font only (typographically the default
+every iOS web app makes), and a full two-face pairing (stops looking like an
+iOS app, which cuts against the native brief).

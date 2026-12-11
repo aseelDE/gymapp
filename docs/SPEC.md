@@ -1,0 +1,254 @@
+# Product spec
+
+Seven screens. Five bottom tabs — **Today · Workout · Food · Body · Progress** —
+with Settings as a gear icon in the top-right of the header. The app always
+opens on Today; it never restores the last tab.
+
+---
+
+## 1. Today
+
+The only screen he is required to visit. Three variants, chosen from the date.
+
+### Gym day (Sat / Mon / Tue / Wed / Thu)
+
+Top to bottom:
+
+1. **Header** — "Mon 14 Dec", gear icon. Collapsing large title.
+2. **Hero** — goal countdown inside a progress arc: `5.0 kg to go`,
+   `73 days · 22 Feb`, with the percentage of the mid-goal completed.
+3. **Two action buttons** — `I WENT` (primary, filled) and `I didn't go`
+   (secondary). Tapping either logs the day instantly and the buttons collapse
+   into a confirmation row with an undo affordance.
+   - `I WENT` → attendance `went`. Visit counted. Nothing further required.
+   - `I didn't go` → attendance `missed`, then a bottom sheet of optional
+     reason chips; dismissing it still records the miss.
+4. **Next up card** — the next session type in the PPL rotation, with its
+   exercise list previewed, and a `Log workout` button opening the Workout tab
+   pre-loaded with that template.
+5. **Stat tiles** (2×2) — this week `3/5` · streak · cost per visit · membership
+   days remaining.
+6. **Scan due card** — appears when the last scan is ≥14 days old, or on the
+   first run. Taps through to the scan form.
+7. **Backup due card** — appears when the last export is ≥14 days old.
+
+After a visit is logged the hero stays, the buttons become a logged state, and
+the card order does not shift (no layout jump).
+
+### Rest day (Fri / Sun)
+
+Header, hero, and the stat tiles. In place of the action buttons: a quiet
+`Rest day` label. No prompts. A small `Log a session anyway` text link exists
+for unplanned sessions, deliberately understated.
+
+### Missed-day recovery
+
+If yesterday was a gym day and was never logged, Today shows one dismissible
+row at the top: `Yesterday wasn't logged — went / missed?` Two taps close it.
+This is the only backfill prompt; the app never asks about older days, which
+are edited from the Progress calendar instead.
+
+---
+
+## 2. Workout
+
+A session belongs to a date and has a **type**: Push · Pull · Legs · Cardio ·
+Other (list editable in Settings).
+
+### Session editor
+
+- **Type selector** at the top, pre-selected to the next type in the rotation.
+- **`Repeat last Push`** button — loads every exercise and machine from the
+  most recent session of that type, with last time's weights pre-filled, so
+  logging becomes editing numbers. The highest-value feature in this screen.
+- **Exercise rows**, each with:
+  - `name` — free text, autocompleting from his own history
+  - `machine` — free text, optional, also autocompleting ("Hammer Strength #4",
+    "cable station", "dumbbells", or blank)
+  - **sets** — reps × weight, added with a `+ set` button that duplicates the
+    previous set's values as its starting point
+  - **last time** line beside the inputs: `last: 45 kg × 10, 10, 8`
+- **Cardio block** — machine, minutes, and optional distance, level/incline and
+  calories. Separate from the exercise list.
+- **Footer** — duration in minutes, energy rating 1–5, free-text notes.
+
+Saving a session also sets that date's attendance to `went` if it is not
+already. Sessions are editable and deletable afterwards.
+
+### Seeded templates
+
+| Day | Exercises |
+|---|---|
+| **Push** | chest press · incline press · cable fly · triceps pushdown · overhead triceps extension |
+| **Pull** | lat pulldown · seated row · chest-supported row · face pull · biceps curl |
+| **Legs** | leg press · leg extension · leg curl · shoulder press · lateral raise |
+
+Shoulders sit on Legs by the user's choice (D13). Optional extras available in
+the picker: calf raise, plank, hanging leg raise.
+
+---
+
+## 3. Food
+
+Day-scoped, defaulting to today, with a date strip to move between days.
+
+- **Header totals** — `1,240 / 2,100 kcal` and `96 / 190 g protein`, each as a
+  progress bar. Protein is given equal visual weight to calories on purpose.
+- **Four meal slots** — breakfast · lunch · dinner · snack. Each lists its items
+  and a `+` button.
+- **Adding an item** — a bottom sheet with a search field over his own food
+  library; two characters is usually enough. Choose the food, enter the
+  quantity, done. A `New food` path in the same sheet adds to the library
+  inline without leaving the flow.
+- **Cooked at home** — a per-meal toggle. Progress reports the percentage of
+  meals cooked at home, since that is an existing good habit worth keeping
+  visible.
+- **Food library** — name, unit (g / ml / piece / serving), kcal per unit,
+  protein per unit. Managed here and in Settings. Seeded with ~15 common items
+  (rice, eggs, chicken breast, yoghurt, dates, olive oil, bread, milk, oats,
+  banana, apple, tuna, lentils, cheese, nuts) so day one is not an empty screen.
+  All editable and deletable.
+
+Offline means there is no barcode scanner and no nutrition database. The
+library *is* the database, and it pays for itself after the first two weeks.
+
+### Daily log
+
+Also on this screen, one compact row: **steps**, **band calories**, and
+optional **resting HR** and **sleep hours**, entered from the Xiaomi band.
+Blank fields never appear in charts. Steps target 8,000/day.
+
+---
+
+## 4. Body
+
+Two sections on one screen: the scan history and the goal.
+
+### Scans
+
+A `+ New scan` button opens a form whose fields are in **Boditrax readout
+order** so the numbers can be copied straight off the phone in about a minute:
+date · weight · body fat % · fat mass · muscle mass · total body water % ·
+visceral fat · BMR · metabolic age · bone mass. Every field is optional.
+
+Below it: the scan history as a table, each row editable, with the delta from
+the previous scan shown per field.
+
+Saving a scan recalculates everything downstream — BMR, TDEE, calorie and
+protein targets, the long-goal weight, and both projections.
+
+**Cadence**: 14 days. The next due date is shown here and on Today.
+
+### Goal
+
+- **Mid goal** — target weight and date. Seeded 92 kg / 22 Feb 2027.
+- **Long goal** — target body fat %. Seeded 15%, with the implied weight
+  computed from the latest scan's lean mass and relabelled whenever lean mass
+  changes.
+- **Verdict** — the rate the goal implies, as % bodyweight per week, with a
+  band: comfortable / solid / aggressive / not reachable.
+- **When a goal is not reachable by its date**, the screen says so plainly and
+  gives two honest numbers: what he *will* weigh on that date at his proven
+  rate, and the date the original target becomes comfortably reachable.
+- **Phases** — date ranges with a rate multiplier, for blocks expected to run
+  slower or faster. Ramadan (8 Feb – 9 Mar 2027) is seeded at 1.0 (D9).
+- **Goal history** — completed goals are kept, not overwritten.
+
+---
+
+## 5. Progress
+
+One long scrolling page. Everything visible, nothing hidden behind a picker.
+
+1. **Headline** — the single most motivating line available, computed between
+   the first and latest scan: `Since 13 Dec: −4.2 kg fat · +0.8 kg muscle ·
+   −3.4 kg scale`.
+2. **Attendance calendar** — month grid, navigable. Solid blue = went (shaded
+   by session volume), red ring = missed, grey = rest, hollow = planned but
+   never logged. Tapping a day opens it for editing.
+3. **Weight trend** — 7-day moving average line against the goal corridor, with
+   raw daily weights as faint dots. Raw daily weight is never the headline:
+   day-to-day swings of 1–2 kg are water and food.
+4. **Fat mass vs muscle mass** — two lines from the scan history. The chart
+   that tells the real story.
+5. **Sessions per week** — bars, last 12 weeks, against the 5/week target.
+6. **Cardio minutes per week** — bars, separate from lifting.
+7. **Strength** — a line per exercise (top-set weight and estimated 1RM), with
+   an exercise picker, plus a **PR table**: best weight, best estimated 1RM,
+   best session volume, and the date of each.
+8. **Adherence** — percentage on planned days only, plus a **by-weekday
+   breakdown** that exposes which day he actually fails on.
+9. **Steps** — bars, last 14 days, against the 8,000 target.
+10. **Membership** — amount paid, days used, days remaining, visits, and cost
+    per visit, with the projection of where cost per visit lands if he keeps
+    his current pace.
+11. **Metabolism** — the three estimates side by side (formula BMR, scan BMR,
+    measured TDEE) with a note on which one the app is currently using. Appears
+    only once there is enough data to be real.
+
+Every chart has a hover/tap tooltip and a `Show data` toggle revealing the
+underlying table.
+
+---
+
+## 6. Settings
+
+- **Profile** — age, sex, height, current weight, activity multiplier
+  (auto from steps, overridable). All editable; seeded from the real values.
+- **Schedule** — gym weekdays as toggles, session types, start date.
+  Changing the schedule does **not** re-score past weeks: history stays judged
+  against the schedule in force at the time, or the stats become worthless.
+- **Membership** — amount paid, currency, start and end dates.
+- **Targets** — calories, protein, fat floor, steps. Auto-calculated by default,
+  with a manual override switch per field.
+- **Food library** — full CRUD.
+- **Data** — export backup (JSON download), import backup, and reset. Export
+  reminder interval.
+- **About** — app version, cache version, last backup date.
+
+---
+
+## Cross-cutting behaviour
+
+- **Undo** — every destructive or instant action (logging a visit, deleting a
+  set) offers a brief undo rather than a confirmation dialog.
+- **Empty states** are designed, not blank: each explains what will appear and
+  what to do first.
+- **Validation** is forgiving. A blank field is never an error; an impossible
+  value (negative weight, 400 reps) is flagged inline without blocking.
+- **No modal that cannot be dismissed**, and no dialog that blocks the app.
+
+---
+
+## 8. Coaching cards
+
+Two pieces of active guidance, added after the main plan. Both are advisory and
+dismissible; neither ever blocks a flow.
+
+### Overload suggestions — on the Workout screen
+
+Each exercise row carries a target line computed from the last session of that
+exercise: `today: 47.5 kg × 8`, with last session's actual numbers beneath it.
+Tapping it fills the first set. Always editable — if he lifts something else,
+the app records what he did and recalculates from there.
+
+A stall (three sessions at the same weight without progress) is called out once
+with a suggestion to drop 10% and build back. See `CALCULATIONS.md` § 10.
+
+### Plateau alert — on Body and Progress
+
+Appears only when the trend weight has been flat for 14 days *and* food was
+genuinely logged and on target, with a 14-day cooldown between alerts. Offers a
+150 kcal cut or a planned diet break.
+
+When weight is flat but food logging was patchy, the card says that instead and
+asks for a complete week before changing anything — the distinction between a
+diet that stopped working and one that stopped being followed is the whole
+point of the feature. See `CALCULATIONS.md` § 11.
+
+### Rate source, always visible
+
+Wherever a projection appears, the rate behind it is named: *"your measured
+rate: 0.62 kg/week, from 5 scans"* or *"estimated rate: 0.70 kg/week — 2 more
+scans until this is measured."* Projections carry a confidence band once there
+are four or more scans.

@@ -1,0 +1,45 @@
+# GymApp
+
+A private, offline health tracker: gym attendance, push/pull/legs workout logs,
+food and protein, Boditrax body-composition scans, and goal projections.
+
+Built for one person, one phone. No accounts, no server, no sync, no tracking.
+All data stays in the browser's local storage on the device.
+
+## Status
+
+Built and tested locally: all seven screens, zero console errors, data survives
+a reload, the service worker registers and the app loads with the network off.
+Not yet deployed — see `docs/ROADMAP.md` stage 7.
+
+## Running it locally
+
+Open `index.html` in a browser. That's all — there is no build step and no
+dependencies.
+
+## Installing it on the iPhone
+
+The app must be served over HTTPS once so iOS will let it run offline
+afterwards. GitHub Pages is the chosen host.
+
+1. Create a GitHub repository and push this folder to it.
+2. Repository → Settings → Pages → Source: `main` branch, `/ (root)`.
+3. Wait for the green tick, then open the Pages URL in **Safari** on the
+   iPhone (it must be Safari, not Chrome — only Safari can install to the
+   home screen on iOS).
+4. Share → **Add to Home Screen**.
+5. Open it from the home-screen icon once while still online, so the service
+   worker finishes caching.
+
+From then on it launches like a native app and works in airplane mode.
+
+## Updating it
+
+Push the change, then open the app on the phone once while online. It will
+pick up the new version — provided `CACHE_VERSION` in `sw.js` was bumped.
+
+## Backups
+
+iOS can clear local storage, and deleting the home-screen icon deletes the
+data with it. Use **Settings → Export backup** every couple of weeks and keep
+the JSON file in Files or OneDrive. **Settings → Import** restores it.

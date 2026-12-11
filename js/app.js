@@ -1,0 +1,95 @@
+import { db, save, saveNow } from './store.js';
+import * as C from './calc.js';
+import { ICON, el, esc, wireTips, closeSheet, sheetIsOpen } from './ui.js';
+import today from './view-today.js';
+import workout from './view-workout.js';
+import food from './view-food.js';
+import body from './view-body.js';
+import progress from './view-progress.js';
+import settings from './view-settings.js';
+
+const VIEWS = { today, workout, food, body, progress, settings };
+const TABS = [
+  ['today', 'Today', ICON.today],
+  ['workout', 'Workout', ICON.workout],
+  ['food', 'Food', ICON.food],
+  ['body', 'Body', ICON.body],
+  ['progress', 'Progress', ICON.progress]
+];
+
+export const state = { view: 'today', ctx: {} };
+
+export function go(view, ctx) {
+  state.view = view;
+  state.ctx = ctx || {};
+  closeSheet();
+  render();
+  window.scrollTo(0, 0);
+}
+
+const $hdr = () => document.getElementById('hdr');
+const $main = () => document.getElementById('main');
+const $tabs = () => document.getElementById('tabs');
+
+export function render() {
+  const v = VIEWS[state.view] || VIEWS.today;
+  const sub = v.sub ? v.sub() : '';
+  $hdr().innerHTML =
+    '<div class="hdr-row"><div class="grow">' +
+      '<h1>' + esc(v.title()) + '</h1>' +
+      (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') +
+    '</div>' +
+    '<button class="gear" data-act="go-settings" aria-label="Settings">' + ICON.gear + '</button></div>';
+  $main().innerHTML = v.html();
+  $tabs().innerHTML = TABS.map(t =>
+    '<button class="tab' + (state.view === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' +
+      t[2] + '<span>' + t[1] + '</span></button>').join('');
+  if (v.mount) v.mount($main());
+  wireTips($main());
+}
+
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { go(tab.getAttribute('data-tab')); return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  const name = a.getAttribute('data-act');
+  if (name === 'go-settings') return go('settings');
+  if (name === 'go-workout') return go('workout');
+  if (name === 'go-body') return go('body');
+  if (name === 'go-food') return go('food');
+  if (name === 'go-progress') return go('progress');
+  if (name === 'sheet-close') return closeSheet();
+  const v = VIEWS[state.view];
+  if (v && v.act) v.act(name, a, render, e);
+});
+
+// collapsing large title
+addEventListener('scroll', () => {
+  const h = $hdr();
+  if (window.scrollY > 10) h.classList.add('stuck'); else h.classList.remove('stuck');
+}, { passive: true });
+
+addEventListener('pagehide', saveNow);
+addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+
+// first run: mark rest days so the calendar reads correctly from day one
+(function seedRest() {
+  const start = db.profile.programStartDate, end = C.today();
+  if (end < start) return;
+  let d = start, touched = false;
+  while (d <= end) {
+    if (!C.isPlanned(d) && !db.attendance.some(a => a.date === d)) {
+      db.attendance.push({ date: d, status: 'rest', reason: null }); touched = true;
+    }
+    d = C.addDays(d, 1);
+  }
+  if (touched) { db.attendance.sort((a, b) => a.date < b.date ? -1 : 1); save(); }
+})();
+
+C.rebuildBests();
+render();
+
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
