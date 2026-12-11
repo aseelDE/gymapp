@@ -205,3 +205,27 @@ large figures get one open-licence display face, bundled and subset to the
 glyphs used (~8–15 KB). Rejected: system font only (typographically the default
 every iOS web app makes), and a full two-face pairing (stops looking like an
 iOS app, which cuts against the native brief).
+
+**D31 — The tab bar is a floating island with a sliding pill.**
+From a reference recording the user supplied. The indicator travels between
+tabs with a squash-and-stretch rather than reappearing, the active icon
+crossfades outline to solid, and the label takes the accent. The bar is built
+once and only repainted, or the pill cannot animate.
+*Not reproduced:* the liquid refraction smearing icons as the pill passes.
+That is a native GPU shader; an animated SVG displacement filter is the only
+web equivalent and is far too slow on an iPhone. Told to the user up front.
+Island geometry confirmed as shipped: 12px inset, 58px tall, 22px corners.
+
+**D32 — The app stays dark.** The reference was a light theme; the user
+confirmed he wanted only its tab behaviour. Light mode and an automatic
+light/dark pair were both offered and declined. The chart palette is validated
+against the dark surface and would need re-validating for a light one.
+
+**D33 — The collapsing header must never change the document height.**
+It did, and the result was a loop: collapsing dropped the subtitle, the page
+got shorter, the scroll position moved, the header expanded again. Visible as
+a blinking header and, on short pages, a layout jump on every tab change.
+Three guards now, all required: fixed header height with the subtitle fading
+rather than being removed; different thresholds entering (28px) and leaving
+(10px); and no collapsing at all below 80px of available scroll.
+**Any future change to the header must preserve all three.**
