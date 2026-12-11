@@ -46,6 +46,7 @@ export function render() {
       t[2] + '<span>' + t[1] + '</span></button>').join('');
   if (v.mount) v.mount($main());
   wireTips($main());
+  syncHeader();
 }
 
 document.addEventListener('click', e => {
@@ -64,11 +65,25 @@ document.addEventListener('click', e => {
   if (v && v.act) v.act(name, a, render, e);
 });
 
-// collapsing large title
-addEventListener('scroll', () => {
+// Collapsing large title.
+// Two guards, both load-bearing. The header never collapses on a page that is
+// barely scrollable, and the thresholds differ going in and out: without either,
+// collapsing changes the layout, the layout changes scrollY, and the header
+// flickers between its two states forever.
+let ticking = false;
+function syncHeader() {
+  ticking = false;
   const h = $hdr();
-  if (window.scrollY > 10) h.classList.add('stuck'); else h.classList.remove('stuck');
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  if (scrollable < 80) { h.classList.remove('stuck'); return; }
+  const y = window.scrollY;
+  if (!h.classList.contains('stuck') && y > 28) h.classList.add('stuck');
+  else if (h.classList.contains('stuck') && y < 10) h.classList.remove('stuck');
+}
+addEventListener('scroll', () => {
+  if (!ticking) { ticking = true; requestAnimationFrame(syncHeader); }
 }, { passive: true });
+addEventListener('resize', syncHeader, { passive: true });
 
 addEventListener('pagehide', saveNow);
 addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });

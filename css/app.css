@@ -52,7 +52,7 @@ html, body {
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
 }
-body { padding-bottom: calc(var(--tabh) + var(--sab)); }
+body { padding-bottom: calc(var(--tabh) + var(--sab) + 26px); }
 
 button, input, select, textarea {
   font: inherit; color: inherit;
@@ -70,7 +70,9 @@ input, select, textarea { font-size: 16px; }   /* below 16 and iOS zooms on focu
 
 .hdr {
   position: sticky; top: 0; z-index: 40;
-  padding: calc(var(--sat) + 14px) var(--pad) 10px;
+  height: calc(var(--sat) + 74px);
+  padding: 0 var(--pad);
+  display: flex; align-items: flex-end; padding-bottom: 10px;
   background: color-mix(in srgb, var(--g-900) 82%, transparent);
   backdrop-filter: saturate(140%) blur(18px);
   -webkit-backdrop-filter: saturate(140%) blur(18px);
@@ -78,14 +80,20 @@ input, select, textarea { font-size: 16px; }   /* below 16 and iOS zooms on focu
   transition: border-color var(--t-fast);
 }
 .hdr.stuck { border-bottom-color: var(--hair); }
-.hdr-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.hdr-row { display: flex; align-items: flex-end; justify-content: space-between;
+           gap: 12px; width: 100%; }
 .hdr h1 {
   margin: 0; font-size: 30px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em;
   transition: font-size var(--t-base) var(--ease);
 }
 .hdr.stuck h1 { font-size: 19px; }
-.hdr .sub { color: var(--slate); font-size: 13px; margin-top: 3px; }
-.hdr.stuck .sub { display: none; }
+/* the subtitle fades but keeps its space: a height change here would move the
+   scroll position, which would toggle .stuck again, which blinks the header */
+.hdr .sub {
+  color: var(--slate); font-size: 13px; margin-top: 3px; height: 18px;
+  transition: opacity var(--t-fast);
+}
+.hdr.stuck .sub { opacity: 0; }
 .gear {
   width: 40px; height: 40px; border-radius: var(--r-pill);
   display: grid; place-items: center; color: var(--slate);
@@ -239,16 +247,21 @@ main { padding: 14px var(--pad) 28px; }
 
 /* ---------- tabs ---------- */
 
+/* an island: detached from the edges, floating over the content */
 .tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-  height: calc(var(--tabh) + var(--sab));
-  padding-bottom: var(--sab);
+  position: fixed; z-index: 50;
+  left: 12px; right: 12px; bottom: calc(var(--sab) + 10px);
+  height: var(--tabh);
   display: grid; grid-template-columns: repeat(5, 1fr);
-  background: color-mix(in srgb, var(--g-900) 78%, transparent);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border-top: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--g-800) 76%, transparent);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid var(--hair-2);
+  border-radius: 22px;
+  box-shadow: 0 16px 38px -14px rgba(0,0,0,.75);
 }
+.tab:first-child { border-radius: 21px 0 0 21px; }
+.tab:last-child { border-radius: 0 21px 21px 0; }
 .tab {
   display: grid; place-items: center; gap: 3px;
   color: var(--dim); font-size: 10.5px; letter-spacing: .01em;
@@ -282,7 +295,7 @@ main { padding: 14px var(--pad) 28px; }
 
 .toast {
   position: fixed; left: 50%; z-index: 80;
-  bottom: calc(var(--tabh) + var(--sab) + 14px);
+  bottom: calc(var(--tabh) + var(--sab) + 24px);
   transform: translate(-50%, 14px);
   display: flex; align-items: center; gap: 12px;
   padding: 11px 14px; border-radius: var(--r-pill);
@@ -342,7 +355,7 @@ table.data th { color: var(--slate); font-weight: 500; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
 .hr { height: 1px; background: var(--hair); margin: 14px 0; }
 .sticky-save {
-  position: sticky; bottom: calc(var(--tabh) + var(--sab) + 8px); z-index: 20;
+  position: sticky; bottom: calc(var(--tabh) + var(--sab) + 20px); z-index: 20;
   margin-top: 14px;
 }
 .delta { font-size: 12px; font-weight: 600; }
