@@ -1,6 +1,6 @@
 import { db, save, saveNow } from './store.js';
 import * as C from './calc.js';
-import { ICON, el, esc, wireTips, closeSheet, sheetIsOpen } from './ui.js';
+import { ICON, ICON_FILL, el, esc, wireTips, closeSheet, sheetIsOpen } from './ui.js';
 import today from './view-today.js';
 import workout from './view-workout.js';
 import food from './view-food.js';
@@ -27,6 +27,46 @@ export function go(view, ctx) {
   window.scrollTo(0, 0);
 }
 
+// The tab bar is built once and never re-rendered: replacing the nodes would
+// restart the pill at its new home instead of sliding it there.
+let tabsBuilt = false;
+function paintTabs() {
+  const bar = $tabs();
+  if (!tabsBuilt) {
+    bar.innerHTML = '<span class="pill" id="tabpill"></span>' + TABS.map(t =>
+      '<button class="tab" data-tab="' + t[0] + '">' +
+        '<span class="ico"><span class="out">' + t[2] + '</span>' +
+        '<span class="fill">' + (ICON_FILL[t[0]] || t[2]) + '</span></span>' +
+        '<span class="lbl">' + t[1] + '</span></button>').join('');
+    tabsBuilt = true;
+  }
+  const buttons = [...bar.querySelectorAll('.tab')];
+  const i = TABS.findIndex(t => t[0] === state.view);
+  buttons.forEach((b, k) => b.classList.toggle('on', k === i));
+  movePill(buttons[i]);
+}
+
+let pillAt = null;
+function movePill(target) {
+  const pill = document.getElementById('tabpill');
+  if (!pill) return;
+  if (!target) { pill.style.opacity = '0'; return; }   // Settings owns no tab
+  const bar = $tabs().getBoundingClientRect();
+  const r = target.getBoundingClientRect();
+  const left = r.left - bar.left + 5, width = r.width - 10;
+  const travelling = pillAt !== null && Math.abs(pillAt - left) > 1;
+  pill.style.opacity = '1';
+  pill.style.width = width + 'px';
+  pill.style.transform = 'translateX(' + left + 'px)';
+  if (travelling) {
+    // squash and stretch: the pill leans into the direction it is moving
+    pill.classList.add('travel');
+    clearTimeout(movePill.t);
+    movePill.t = setTimeout(() => pill.classList.remove('travel'), 240);
+  }
+  pillAt = left;
+}
+
 const $hdr = () => document.getElementById('hdr');
 const $main = () => document.getElementById('main');
 const $tabs = () => document.getElementById('tabs');
@@ -41,9 +81,7 @@ export function render() {
     '</div>' +
     '<button class="gear" data-act="go-settings" aria-label="Settings">' + ICON.gear + '</button></div>';
   $main().innerHTML = v.html();
-  $tabs().innerHTML = TABS.map(t =>
-    '<button class="tab' + (state.view === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' +
-      t[2] + '<span>' + t[1] + '</span></button>').join('');
+  paintTabs();
   if (v.mount) v.mount($main());
   wireTips($main());
   syncHeader();
@@ -83,7 +121,7 @@ function syncHeader() {
 addEventListener('scroll', () => {
   if (!ticking) { ticking = true; requestAnimationFrame(syncHeader); }
 }, { passive: true });
-addEventListener('resize', syncHeader, { passive: true });
+addEventListener('resize', () => { syncHeader(); pillAt = null; paintTabs(); }, { passive: true });
 
 addEventListener('pagehide', saveNow);
 addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });

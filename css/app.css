@@ -260,14 +260,46 @@ main { padding: 14px var(--pad) 28px; }
   border-radius: 22px;
   box-shadow: 0 16px 38px -14px rgba(0,0,0,.75);
 }
-.tab:first-child { border-radius: 21px 0 0 21px; }
-.tab:last-child { border-radius: 0 21px 21px 0; }
+
 .tab {
+  position: relative; z-index: 1;
   display: grid; place-items: center; gap: 3px;
   color: var(--dim); font-size: 10.5px; letter-spacing: .01em;
+  transition: color var(--t-base) var(--ease);
 }
-.tab svg { width: 23px; height: 23px; }
+.tab svg { width: 23px; height: 23px; display: block; }
+.tab .ico { position: relative; width: 23px; height: 23px; }
+.tab .ico .out, .tab .ico .fill {
+  position: absolute; inset: 0;
+  transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease);
+}
+.tab .ico .fill { opacity: 0; transform: scale(.82); }
+.tab .lbl { transition: font-weight var(--t-fast); }
 .tab.on { color: var(--signal); }
+.tab.on .ico .out { opacity: 0; transform: scale(1.1); }
+.tab.on .ico .fill { opacity: 1; transform: scale(1); }
+.tab.on .lbl { font-weight: 600; }
+
+/* the pill slides between tabs instead of reappearing under the new one */
+.tabs .pill {
+  position: absolute; left: 0; top: 5px; bottom: 5px; z-index: 0;
+  border-radius: 17px;
+  background: rgba(61,139,253,.16);
+  border: 1px solid rgba(61,139,253,.30);
+  transform-origin: center;
+  transition: transform 420ms var(--ease), width 420ms var(--ease),
+              opacity var(--t-fast);
+  will-change: transform;
+}
+/* squash and stretch while it travels — the weight that makes it feel liquid */
+.tabs .pill.travel { transform-box: border-box; }
+.tabs .pill.travel { animation: pill-stretch 420ms var(--ease); }
+@keyframes pill-stretch {
+  0%   { scale: 1 1; }
+  38%  { scale: 1.16 .88; }
+  70%  { scale: .97 1.04; }
+  100% { scale: 1 1; }
+}
 
 /* ---------- sheet ---------- */
 

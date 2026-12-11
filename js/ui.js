@@ -21,6 +21,16 @@ export function signed(v, dp = 1, unit = '') {
 }
 export const num = (v, cls = '') => '<span class="num ' + cls + '">' + v + '</span>';
 
+// Filled twins of the tab icons: the active tab solidifies, so identity never
+// rests on colour alone.
+export const ICON_FILL = {
+  today: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 3a1 1 0 0 1 1 1v1h9V4a1 1 0 1 1 2 0v1.1A3.4 3.4 0 0 1 21 8.5V9H3v-.5A3.4 3.4 0 0 1 5.5 5.1V4a1 1 0 0 1 1-1zM3 10.8h18v6.9A3.3 3.3 0 0 1 17.7 21H6.3A3.3 3.3 0 0 1 3 17.7z"/></svg>',
+  workout: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9.6a1 1 0 0 1 2 0v4.8a1 1 0 1 1-2 0zM19 9.6a1 1 0 1 1 2 0v4.8a1 1 0 1 1-2 0zM6.2 7a1.2 1.2 0 0 1 1.2 1.2V11h9.2V8.2a1.2 1.2 0 1 1 2.4 0v7.6a1.2 1.2 0 1 1-2.4 0V13H7.4v2.8a1.2 1.2 0 1 1-2.4 0V8.2A1.2 1.2 0 0 1 6.2 7z"/></svg>',
+  food: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2.6a.9.9 0 0 1 .9.9v4.2h.8V3.5a.9.9 0 1 1 1.8 0v4.2h.8V3.5a.9.9 0 1 1 1.8 0V8a3 3 0 0 1-2.3 2.9V20a1.2 1.2 0 1 1-2.4 0v-9.1A3 3 0 0 1 5.1 8V3.5a.9.9 0 0 1 .9-.9zM17.9 2.6c1.9.8 3 2.9 3 5.4 0 2.3-1 4.1-2.6 4.8V20a1.2 1.2 0 1 1-2.4 0V3.7c0-.8.4-1.4 2-1.1z"/></svg>',
+  body: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="4.7" r="2.6"/><path d="M12 8.2c.5 0 .9.2 1.2.5l3.6 1.6a1.1 1.1 0 1 1-.9 2l-2.7-1.2v2.6l2.7 6.1a1.2 1.2 0 1 1-2.2 1L11.9 16l-1.8 4.8a1.2 1.2 0 1 1-2.2-1l2.7-6.1v-2.6l-2.7 1.2a1.1 1.1 0 1 1-.9-2l3.6-1.6c.3-.3.8-.5 1.4-.5z"/></svg>',
+  progress: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12.5" width="2.4" height="8" rx="1.2"/><rect x="8.4" y="5.6" width="2.4" height="14.9" rx="1.2"/><rect x="13.8" y="9.6" width="2.4" height="10.9" rx="1.2"/><rect x="19.2" y="8" width="2.4" height="12.5" rx="1.2"/></svg>'
+};
+
 export const ICON = {
   today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/></svg>',
   workout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 9v6M7 7.5v9M17 7.5v9M20 9v6M7 12h10"/></svg>',
