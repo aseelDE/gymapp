@@ -434,3 +434,25 @@ The mid goal had to be converted to a percentage to be markable at all, which
 turned out to be worth showing: 92 kg is 26.8% fat only at the current 67.3 kg
 of lean mass, and that number tightens as he builds muscle. The weight target
 alone hides this; the strip makes it visible.
+
+**D53 — The shell is pinned to the layout viewport, not sized with `dvh`.**
+Installed on the Home Screen the tab island floated 91pt above the bottom of
+the screen where the CSS asks for 44. Measuring the screenshot settled it: the
+header came out at exactly 121pt, which is `env(safe-area-inset-top)` of 47 plus
+74, so the insets were live and the top was right. The shell was simply 47pt
+short — the same 47pt. With `viewport-fit=cover` and a translucent status bar,
+iOS draws the page under the status bar but resolves `100dvh` to the viewport
+without it.
+
+`position: fixed; inset: 0` pins the body to the layout viewport, which is the
+whole screen in standalone and the usable area in Safari. It cannot be short by
+an inset it never consults. The flex shell is unchanged, so the tab dock is
+still a row that cannot drift (the reason it stopped being `position: fixed` in
+the first place) — verified by scrolling 1200px and re-measuring.
+
+**D54 — The dock clears the home indicator by `sab − 10px`, not `sab + 10px`.**
+The full 34pt inset is meant for a bar that reaches the screen edge. The island
+floats and already has a margin of its own, so the inset on top of it read as a
+gap. `max(sab − 10px, 10px)` gives 24pt installed and leaves Safari, where the
+inset is 0, at the 10px it always had. The toast reads the same variable so the
+two can never disagree.

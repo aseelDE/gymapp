@@ -298,3 +298,14 @@ the same curve as the body map's fills, and not at all under
 The strip is deliberately not a gauge. A gauge claims a destination and a
 distance travelled; this claims only a proportion, which is what a single scan
 can actually support.
+
+## The app shell and the bottom inset
+
+`body` is `position: fixed; inset: 0`, a flex column of header / `main` /
+`.tabdock`. Only `main` scrolls. Do not size the body with `vh`, `dvh` or `svh`:
+installed on the Home Screen those resolve short by the status-bar inset (D53).
+
+The dock's bottom padding is `--dockpad: max(calc(var(--sab) - 10px), 10px)`,
+so the island sits 24pt above the screen edge when installed and 10px in
+Safari. Anything else that needs to sit above the island — the toast does —
+reads `--dockpad` rather than `--sab`, so the two cannot drift apart.

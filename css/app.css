@@ -40,6 +40,10 @@
 
   --sat: env(safe-area-inset-top);
   --sab: env(safe-area-inset-bottom);
+  /* The island floats, so it does not need the full home-indicator inset
+     beneath it the way an edge-to-edge bar would: 34pt of clearance reads as
+     a gap. In Safari, where the inset is 0, this is unchanged at 10px. */
+  --dockpad: max(calc(var(--sab) - 10px), 10px);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -60,8 +64,14 @@ html, body {
    A row of a flex column cannot drift. */
 html { height: 100%; }
 body {
+  /* Not 100dvh. Installed on the Home Screen with viewport-fit=cover and a
+     translucent status bar, iOS draws the page under the status bar but
+     resolves dvh to the viewport WITHOUT it -- so the shell came out 47pt
+     short and the tab island floated 91pt above the screen edge instead of
+     44. Pinning to the layout viewport is exact in both standalone and
+     Safari, and it cannot be short by an inset it does not consult. */
+  position: fixed; inset: 0;
   height: 100%;
-  height: 100dvh;
   display: flex; flex-direction: column;
   overflow: hidden;
 }
@@ -281,7 +291,7 @@ main {
 /* the dock is pinned to the screen; the island simply sits in it */
 .tabdock {
   flex: 0 0 auto; z-index: 50;
-  padding: 6px 12px calc(var(--sab) + 10px);
+  padding: 6px 12px var(--dockpad);
 }
 
 /* an island: detached from the edges, floating over the content */
@@ -363,7 +373,7 @@ main {
 
 .toast {
   position: fixed; left: 50%; z-index: 80;
-  bottom: calc(var(--tabh) + var(--sab) + 22px);
+  bottom: calc(var(--tabh) + var(--dockpad) + 12px);
   transform: translate(-50%, 14px);
   display: flex; align-items: center; gap: 12px;
   padding: 11px 14px; border-radius: var(--r-pill);
