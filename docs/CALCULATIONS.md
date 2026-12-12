@@ -511,9 +511,36 @@ trend(d₀)   = weight(d₀)
 trend(dₙ)   = α · weight(dₙ) + (1 − α) · trend(dₙ₋₁)
 ```
 
-Gaps are tolerated: missing days are simply skipped, since the EWMA carries the
-previous value forward rather than requiring a complete window. The chart draws
-the EWMA solid and the raw weights as faint dots.
+Short gaps are tolerated: missing days are simply skipped, since the EWMA
+carries the previous value forward rather than requiring a complete window. The
+chart draws the EWMA solid and the raw weights as faint dots.
+
+**Long gaps restart the series.**
+
+```
+TREND_GAP_DAYS = 21
+trend(dₙ) = weight(dₙ)                        if dₙ − dₙ₋₁ > 21 days
+           = α·weight(dₙ) + (1−α)·trend(dₙ₋₁)    otherwise
+```
+
+Past three weeks the average is not smoothing noise, it is blending two
+different periods. The first weigh-in back would be dragged three quarters of
+the way towards a months-old number and would need about ten days to reach the
+truth — which reads on screen as weight gain that never happened. 21 days sits
+above the fortnightly scan cadence, so a normal scan-to-scan gap still smooths.
+
+Worked on the five imported scans, which are 16, 52, 63 and 28 days apart:
+
+```
+21 Apr  94.9  →  94.90   restart (first)
+07 May  93.0  →  94.43   smoothed (16 days)
+28 Jun  91.7  →  91.70   restart (52 days)
+30 Aug  93.6  →  93.60   restart (63 days)
+27 Sep  94.0  →  94.00   restart (28 days)
+```
+
+Isolated scans months apart are not a series to smooth, so the trend equals the
+reading. The app therefore shows 94.0 kg rather than 93.8.
 
 ---
 

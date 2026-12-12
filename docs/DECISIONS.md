@@ -385,3 +385,17 @@ repeated the mistake. The strip shows fat as a percentage of bodyweight with a
 notch at the 15% goal: it answers “how much of me is fat”, a fact, rather than
 “how far along am I”, a projection. It cannot read empty on day one and it
 cannot go backwards for reasons that are an artefact of smoothing.
+
+**D50 — The weight trend restarts after 21 days of silence.**
+The EWMA had no notion of a gap, so the first weigh-in after the Boditrax
+import would have been averaged against a 27 September reading carried 77 days
+forward: weighing 97 kg would have displayed 94.6, then crept to 96.8 over ten
+days. Ten days of apparent weight gain, caused entirely by the app catching up
+with itself. The user spotted this by asking what a 97 kg weigh-in would show.
+
+Past the threshold the series starts again from the reading itself. 21 days is
+above the fortnightly scan cadence, so scan-to-scan smoothing survives.
+
+*Rejected:* interpolating across the gap, which invents weights that were
+never measured; and widening α after a gap, which is the same lie told more
+slowly.

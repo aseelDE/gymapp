@@ -96,13 +96,23 @@ export function rawWeight() {
 }
 
 // EWMA, alpha 0.25 — tolerant of missing days (docs CALCULATIONS § 12)
+// After a long silence the average is not smoothing noise, it is blending two
+// different periods: the first weigh-in back would be pulled three quarters of
+// the way towards a weight from months ago, and would take about ten days to
+// admit the truth. Past this many days the series starts again from the reading
+// itself. 21 days is chosen to sit above the fortnightly scan cadence, so a
+// normal scan-to-scan gap still smooths.
+export const TREND_GAP_DAYS = 21;
+
 export function trendSeries(alpha = 0.25) {
   const rows = db.bodyweight.filter(b => b.kg != null)
                             .sort((a, b) => a.date < b.date ? -1 : 1);
-  let t = null;
+  let t = null, prevDate = null;
   return rows.map(r => {
-    t = t === null ? r.kg : alpha * r.kg + (1 - alpha) * t;
-    return { date: r.date, raw: r.kg, kg: t };
+    const restart = t === null || diffDays(prevDate, r.date) > TREND_GAP_DAYS;
+    t = restart ? r.kg : alpha * r.kg + (1 - alpha) * t;
+    prevDate = r.date;
+    return { date: r.date, raw: r.kg, kg: t, restart };
   });
 }
 
