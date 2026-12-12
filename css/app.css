@@ -33,7 +33,7 @@
 
   --pad: 16px;
   --gap: 10px;
-  --tabh: 56px;
+  --tabh: 54px;
 
   --ease: cubic-bezier(.22,1,.36,1);
   --t-fast: 140ms; --t-base: 240ms; --t-sheet: 380ms;
@@ -285,29 +285,27 @@ main {
 
 .tab {
   position: relative; z-index: 1;
-  display: grid; place-items: center; gap: 3px;
-  color: var(--dim); font-size: 10px; letter-spacing: .01em; line-height: 1.25;
+  display: grid; place-items: center;
+  color: var(--dim);
   transition: color var(--t-base) var(--ease);
 }
-.tab svg { width: 21px; height: 21px; display: block; }
-.tab .ico { position: relative; width: 21px; height: 21px; }
+.tab svg { width: 24px; height: 24px; display: block; }
+.tab .ico { position: relative; width: 24px; height: 24px; }
 .tab .ico .out, .tab .ico .fill {
   position: absolute; inset: 0;
   transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease);
 }
 .tab .ico .fill { opacity: 0; transform: scale(.82); }
-.tab .lbl { transition: font-weight var(--t-fast); }
 .tab.on { color: var(--signal); }
 .tab.on .ico .out { opacity: 0; transform: scale(1.1); }
 .tab.on .ico .fill { opacity: 1; transform: scale(1); }
-.tab.on .lbl { font-weight: 600; }
 
 /* the pill slides between tabs instead of reappearing under the new one */
-/* The pill wraps the icon alone. Enclosing the label too left both of them
-   touching its edges, which is what made it look cramped. */
+/* Icons only: the pill wraps the icon with room to breathe. The labels were
+   crowding it, and with five tabs the icons carry the meaning on their own. */
 .tabs .pill {
   position: absolute; left: 0; top: 0; z-index: 0;
-  border-radius: 13px;
+  border-radius: 14px;
   background: rgba(61,139,253,.16);
   border: 1px solid rgba(61,139,253,.30);
   transform-origin: center;

@@ -33,11 +33,12 @@ let tabsBuilt = false;
 function paintTabs() {
   const bar = $tabs();
   if (!tabsBuilt) {
+    // Icons only. The name is still announced to assistive tech and shown on
+    // a long press, it just no longer crowds the pill.
     bar.innerHTML = '<span class="pill" id="tabpill"></span>' + TABS.map(t =>
-      '<button class="tab" data-tab="' + t[0] + '">' +
+      '<button class="tab" data-tab="' + t[0] + '" aria-label="' + t[1] + '" title="' + t[1] + '">' +
         '<span class="ico"><span class="out">' + t[2] + '</span>' +
-        '<span class="fill">' + (ICON_FILL[t[0]] || t[2]) + '</span></span>' +
-        '<span class="lbl">' + t[1] + '</span></button>').join('');
+        '<span class="fill">' + (ICON_FILL[t[0]] || t[2]) + '</span></span></button>').join('');
     tabsBuilt = true;
   }
   const buttons = [...bar.querySelectorAll('.tab')];
@@ -53,7 +54,7 @@ function movePill(target) {
   if (!target) { pill.style.opacity = '0'; return; }   // Settings owns no tab
   const bar = $tabs().getBoundingClientRect();
   const ico = (target.querySelector('.ico') || target).getBoundingClientRect();
-  const padX = 13, padY = 5;
+  const padX = 15, padY = 9;
   const left = ico.left - bar.left - padX;
   const top = ico.top - bar.top - padY;
   const travelling = pillAt !== null && Math.abs(pillAt - left) > 1;
