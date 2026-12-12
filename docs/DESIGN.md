@@ -230,3 +230,24 @@ screens specific to it. Then review that plan against this brief and cut
 anything that reads as the default you would produce for any similar app,
 saying what changed and why. Only then write code. Screenshot and critique
 while building — `webapp-testing` is installed for exactly that.
+
+---
+
+## Layout, as built
+
+The chrome is a **flex column exactly one screen tall** — see `DECISIONS.md`
+D34. There is no `position: fixed` in the layout, and reintroducing it is how
+the tab bar starts drifting again on iOS.
+
+```
+body (100dvh, flex column, overflow hidden)
+├── header.hdr        flex: 0 0 auto   fixed height, title collapses in place
+├── main              flex: 1 1 auto   the only scroller
+└── div.tabdock       flex: 0 0 auto   padding bottom = safe area + 10px
+    └── nav.tabs      the island, 54px tall, 12px inset, 22px corners
+        ├── span.pill tracks the active icon's box; slides, squashes, stretches
+        └── button.tab × 5   icon only, 24px, aria-label carries the name
+```
+
+Sheets, the toast and the tooltip remain `position: fixed`; they are overlays
+that do not participate in the shell, and they behave.

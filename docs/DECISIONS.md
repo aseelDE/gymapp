@@ -229,3 +229,36 @@ Three guards now, all required: fixed header height with the subtitle fading
 rather than being removed; different thresholds entering (28px) and leaving
 (10px); and no collapsing at all below 80px of available scroll.
 **Any future change to the header must preserve all three.**
+
+**D34 — The chrome is an app shell. Nothing in it is positioned.**
+The tab island kept moving between screens on the user's iPhone. Measured from
+his screenshots: 144px from the bottom on Today, 156px on Food, **285px on
+Workout** — the one screen with nothing to scroll. Two fixes were tried and
+both failed on the device: a fixed dock pinned to `bottom: 0`, and forcing the
+page to be at least a viewport tall. `position: fixed` simply does not hold at
+the bottom of the viewport there when a page has no overflow.
+
+The layout no longer relies on it. `<body>` is exactly one screen tall
+(`100dvh`) and is a flex column: header, `<main>`, tab dock. **Only `<main>`
+scrolls.** A row of a flex column cannot drift, whatever the content does.
+
+Consequences any future change must preserve:
+- the header is `position: relative`, not sticky — the flex row holds it
+- the collapse reads `main.scrollTop`, never `window.scrollY`
+- a tab change resets `main.scrollTop`, never `window.scrollTo`
+- `.sticky-save` sticks inside `<main>` at `bottom: 4px`
+- the page as a whole no longer rubber-bands; this is wanted, not a side effect
+
+**D35 — The tab bar is icons only.**
+The pill originally enclosed the icon and its label together, which left both
+pressing against its edges. Wrapping the icon alone fixed the crowding, and
+the user then asked for the labels to go entirely. With five tabs the icons
+carry the meaning. Icons are 24px, the bar 54px, and the pill tracks the
+icon's own box with its own padding.
+Each tab keeps an `aria-label` and a `title`, so the name is still announced
+to assistive tech and on a long press — identity never rests on the icon alone
+for someone who cannot see it.
+
+**D36 — The rest-day action is a full-width quiet button.**
+It was a pill beside the text, wide enough to wrap onto two lines, which read
+as warped. Text first, button beneath, full width, one line.
