@@ -420,3 +420,63 @@ table.data th { color: var(--slate); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
 }
+
+/* ---- body map ------------------------------------------------------------ */
+/* An anatomical outline read as an instrument: calibrated scale on the left,
+   each region tagged at its own waterline. docs/DESIGN.md § Body map. */
+
+.bm-seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:2px;
+  background:rgba(255,255,255,.05); border-radius:12px; padding:3px; }
+.bm-seg button { border:0; background:transparent; color:var(--slate); font:inherit;
+  font-size:14px; font-weight:600; height:38px; min-height:38px; border-radius:9px;
+  cursor:pointer; transition:background var(--t-fast), color var(--t-fast); }
+.bm-seg button.on { background:var(--g-700); color:var(--bone); }
+
+.bm-hero { margin:14px 0 2px; }
+.bm-cap { font-size:13px; font-weight:600; color:var(--dim); }
+.bm-val { display:flex; align-items:baseline; gap:6px; }
+.bm-val .num { font-family:'Readout', ui-monospace, monospace; font-size:40px;
+  font-weight:700; letter-spacing:-.5px; line-height:1.1; }
+.bm-val em { font-style:normal; font-size:17px; font-weight:600; color:var(--slate); }
+.bm-sub { font-size:13px; color:var(--slate); }
+
+.bm-stage { display:flex; justify-content:center; margin:2px 0 10px; }
+.bm-svg { width:100%; max-width:244px; height:auto; overflow:visible; }
+.bm-base { fill:rgba(255,255,255,.028); stroke:none; }
+.bm-edge { fill:none; stroke:var(--hair); stroke-width:1.1; }
+.bm-head { fill:none; stroke:rgba(255,255,255,.07); stroke-width:1.1; }
+.bm-detail { fill:none; stroke:rgba(255,255,255,.10); stroke-width:.8; }
+.bm-tick { stroke:rgba(255,255,255,.14); stroke-width:.8; }
+.bm-lead { fill:none; stroke:rgba(255,255,255,.16); stroke-width:.7; stroke-dasharray:2.5 2.5; }
+.bm-ax { fill:var(--dim); font-size:8.5px; font-weight:600;
+  font-family:'Readout', ui-monospace, monospace; }
+.bm-val-t, .bm-val { }
+text.bm-val { fill:var(--slate); font-size:9.5px; font-weight:700;
+  font-family:'Readout', ui-monospace, monospace; }
+text.bm-val.on { fill:var(--bone); }
+.bm-ghost { fill:rgba(255,255,255,.55); }
+.bm-hit { fill:transparent; cursor:pointer; }
+.bm-fill { transition:transform 620ms var(--ease); }
+
+.bm-bar { display:flex; height:12px; gap:2px; border-radius:var(--r-pill);
+  overflow:hidden; margin:2px 0 10px; }
+.bm-bar span { display:block; background:#19B6A8; }
+.bm-bar span.dim { opacity:.34; }
+
+.bm-rows { border:1px solid var(--hair); border-radius:var(--r-card); overflow:hidden; }
+.bm-row { display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center;
+  padding:12px 14px; min-height:46px; background:var(--g-800);
+  border-top:1px solid var(--hair); cursor:pointer; }
+.bm-row:first-child { border-top:0; }
+.bm-row.on { background:var(--g-700); }
+.bm-nm { font-size:15px; display:flex; align-items:center; gap:9px; }
+.bm-nm i { width:3px; height:16px; border-radius:2px; display:inline-block; }
+.bm-a { font-size:15px; font-weight:600; min-width:62px; text-align:right; }
+.bm-b { font-size:13px; color:var(--slate); min-width:62px; text-align:right; }
+
+.bm-step { display:flex; align-items:center; gap:4px; }
+.bm-step button { width:36px; height:36px; border:0; border-radius:var(--r-pill);
+  background:rgba(255,255,255,.05); color:var(--slate); font-size:17px; cursor:pointer; }
+.bm-step button:disabled { opacity:.25; }
+
+@media (prefers-reduced-motion: reduce) { .bm-fill { transition:none; } }

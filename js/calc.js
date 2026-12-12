@@ -114,6 +114,7 @@ export function trendAt(date) {
 export function leanMass() {
   const s = latestScan();
   if (s) {
+    if (s.leanMassKg != null) return s.leanMassKg;
     if (s.weightKg != null && s.fatMassKg != null) return s.weightKg - s.fatMassKg;
     if (s.weightKg != null && s.bodyFatPct != null) return s.weightKg * (1 - s.bodyFatPct / 100);
   }
@@ -197,10 +198,22 @@ export function measuredTdee() {
   };
 }
 
+// A scan taken before the program began measures a different regime. It stays in
+// the charts and still pins lean mass, but it never feeds the rate the app
+// forecasts with. See docs/DECISIONS.md D36.
+export function isPrePlan(scan) {
+  const start = db.profile.programStartDate;
+  return !!(start && scan && scan.date < start);
+}
+
+export function prePlanScans() {
+  return db.scans.filter(isPrePlan);
+}
+
 // ---- adaptive rate (docs CALCULATIONS § 9) ---------------------------------
 
 export function adaptiveRate() {
-  const scans = db.scans.filter(s => s.fatMassKg != null)
+  const scans = db.scans.filter(s => s.fatMassKg != null && !isPrePlan(s))
                         .sort((a, b) => a.date < b.date ? -1 : 1);
   const usable = [];
   for (const s of scans) {
@@ -208,7 +221,8 @@ export function adaptiveRate() {
   }
   const n = usable.length;
   if (n < 3) {
-    return { rate: PRIOR_RATE, source: 'prior', n, needed: 3 - n, se: null };
+    return { rate: PRIOR_RATE, source: 'prior', n, needed: 3 - n, se: null,
+             prePlan: prePlanScans().length };
   }
   const t0 = usable[0].date;
   const pts = usable.map(s => ({
@@ -580,6 +594,11 @@ export function plateauCheck() {
   const t = targets();
   const cooldown = db.meta.lastPlateauAlertAt;
   if (cooldown && diffDays(cooldown, today()) < 14) return null;
+  // trendAt carries the last known weight forward, so a stale series would read
+  // as "flat" when it only means nothing has been weighed. Importing old scans
+  // made that reachable.
+  const last = db.bodyweight.length ? db.bodyweight[db.bodyweight.length - 1].date : null;
+  if (!last || diffDays(last, today()) > 10) return null;
   const now = trendAt(today()), then = trendAt(addDays(today(), -14));
   if (now == null || then == null) return null;
   const flat = Math.abs(now - then) < 0.4;
@@ -612,7 +631,9 @@ export function plateauCheck() {
 // ---- the headline ----------------------------------------------------------
 
 export function sinceFirstScan() {
-  const a = firstScan(), b = latestScan();
+  const onPlan = db.scans.filter(s => !isPrePlan(s)).sort((x, y) => x.date < y.date ? -1 : 1);
+  const a = onPlan.length ? onPlan[0] : firstScan();
+  const b = latestScan();
   if (!a || !b || a.date === b.date) return null;
   const out = { from: a.date, to: b.date };
   if (a.fatMassKg != null && b.fatMassKg != null) out.fat = b.fatMassKg - a.fatMassKg;

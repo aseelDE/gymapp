@@ -126,8 +126,11 @@ lean 72.8 kg at 15 % → 72.8 ÷ 0.85 = 85.7 kg
 lean 69.8 kg at 15 % → 82.1 kg          (if true BF% is nearer 28)
 ```
 
-So the long goal is **83–86 kg**, pinned exactly by the first scan, and
-recalculated at every scan as lean mass grows. For context, BMI's "healthy"
+That band was provisional. **The first real scan pins it at 79.2 kg**:
+measured fat-free mass is 67.3 kg, and 67.3 ÷ 0.85 = 79.2. The figure is
+recalculated at every scan as lean mass moves — to land at 85 kg at 15 % would
+take 72.2 kg of lean mass, about +5 kg from here, which is a muscle-building
+problem and not a weight-loss one. For context, BMI's "healthy"
 band for 182 cm is 61–82.5 kg; only its top edge is meaningful for someone
 lifting, which is why the app does not use BMI for goals.
 
@@ -356,6 +359,14 @@ or 6 per visit, and the only variable is attendance.
 The 0.7 kg/week figure is a prior, not a constant. Once scans exist the app
 learns the user's real rate from his own fat-mass history.
 
+**Scans taken before the program do not count.** The five imported scans all
+predate `programStartDate` and describe a period the user was not following
+this plan — 0.15–0.19 kg of fat per week against the 0.70 prior. They stay in
+the charts and still pin lean mass, but they are filtered out of the regression
+and out of `n` until two scans exist on or after the start date, so the app
+never presents the old regime as a measurement of the new one. See DECISIONS
+D40.
+
 ### Weighted least-squares slope
 
 Fit a line through `(dayIndex, fatMassKg)` across all scans, weighting recent
@@ -505,3 +516,37 @@ newVolumePR = exerciseVolume > bestVolume
 Any hit surfaces immediately in the save confirmation and is flagged in the PR
 table. Hysteresis on e1RM stops a rounding difference from reporting a PR every
 single session.
+
+
+---
+
+## 13. Reading the Boditrax export
+
+The account CSV is the input; `js/boditrax.js` is the only place that parses it.
+Four conversions matter, and getting any of them wrong corrupts every
+downstream target silently.
+
+```
+bmr      = BasalMetabolicRatekJ ÷ 4.184     8506 kJ → 2033 kcal
+bodyFatPct = FatMass  ÷ BodyWeight × 100    26.7 / 94 → 28.4 %
+waterPct   = WaterMass ÷ BodyWeight × 100   47.0 / 94 → 50.0 %
+phaseAngle = |value|                        exported negative by convention
+```
+
+Neither percentage exists in the file. `RecentClothesWeight` is **not** applied:
+`BodyWeight` already accounts for it, confirmed by checking the exported BMI
+against 182 cm on all five scans.
+
+### Import validation
+
+The segments reconcile exactly in a sound export, so the parser checks its own
+work rather than trusting it. A scan failing any of these is skipped and named,
+and the rest still import:
+
+```
+Σ segments.fat    = fatMassKg      ± 0.15 kg
+Σ segments.muscle = muscleMassKg   ± 0.15 kg
+intracellular + extracellular = waterMassKg   ± 0.15 kg
+30 ≤ weightKg ≤ 300
+800 ≤ bmr ≤ 5000        catches a kJ value left unconverted
+```

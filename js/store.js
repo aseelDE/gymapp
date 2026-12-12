@@ -1,6 +1,6 @@
 // Storage. Nothing else in the app touches localStorage directly.
 const KEY = 'gymapp.v1';
-const SCHEMA = 1;
+const SCHEMA = 2;
 
 const FOODS = [
   ['Chicken breast',      'g',     1.65,  0.310],
@@ -88,6 +88,7 @@ function seed() {
     attendance: [],
     sessions: [],
     scans: [],
+    dismissedScans: [],
     foods: FOODS.map((f, i) => ({
       id: 'f' + i, name: f[0], unit: f[1], kcalPerUnit: f[2], proteinPerUnit: f[3]
     })),
@@ -109,6 +110,19 @@ function today() {
 }
 
 const MIGRATIONS = [];           // index n upgrades schema n -> n+1
+
+// 1 -> 2: segmental scans. Every v1 field keeps its name, so a hand-entered scan
+// stays valid; the new groups are simply absent on it.
+MIGRATIONS[1] = doc => {
+  doc.dismissedScans = doc.dismissedScans || [];
+  for (const s of doc.scans || []) {
+    if (!s.scanId) s.scanId = s.date + 'T00:00:00';
+    if (!s.source) s.source = 'manual';
+    if (s.leanMassKg == null && s.weightKg != null && s.fatMassKg != null) {
+      s.leanMassKg = Math.round((s.weightKg - s.fatMassKg) * 10) / 10;
+    }
+  }
+};
 
 function migrate(doc) {
   while ((doc.schema || 0) < SCHEMA) {
@@ -180,6 +194,44 @@ export function setAttendance(date, status, reason) {
   } else {
     db.attendance.push({ date, status, reason: reason || null });
     db.attendance.sort((a, b) => a.date < b.date ? -1 : 1);
+  }
+  save();
+}
+
+// ---- scans -----------------------------------------------------------------
+
+// Every export carries the whole account, so import is keyed on the scan's own
+// timestamp: a scan already held is left untouched and re-importing the same
+// file changes nothing. A scan the user deleted is remembered in dismissedScans
+// so the next import does not resurrect it.
+export function upsertScans(incoming) {
+  const known = new Set(db.scans.map(s => s.scanId));
+  const dropped = new Set(db.dismissedScans || []);
+  const added = [];
+  let kept = 0, skipped = 0;
+
+  for (const s of incoming) {
+    if (dropped.has(s.scanId)) { skipped++; continue; }
+    if (known.has(s.scanId)) { kept++; continue; }
+    db.scans.push(s);
+    added.push(s);
+    if (s.weightKg != null) {
+      db.bodyweight = db.bodyweight.filter(b => b.date !== s.date);
+      db.bodyweight.push({ date: s.date, kg: s.weightKg });
+    }
+  }
+  db.scans.sort((a, b) => (a.scanId || a.date) < (b.scanId || b.date) ? -1 : 1);
+  db.bodyweight.sort((a, b) => a.date < b.date ? -1 : 1);
+  if (added.length) save();
+  return { added, kept, skipped };
+}
+
+export function deleteScan(scanId) {
+  const s = db.scans.find(x => x.scanId === scanId);
+  db.scans = db.scans.filter(x => x.scanId !== scanId);
+  if (s && s.source === 'boditrax-csv') {
+    db.dismissedScans = db.dismissedScans || [];
+    if (!db.dismissedScans.includes(scanId)) db.dismissedScans.push(scanId);
   }
   save();
 }

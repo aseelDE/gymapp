@@ -251,3 +251,32 @@ body (100dvh, flex column, overflow hidden)
 
 Sheets, the toast and the tooltip remain `position: fixed`; they are overlays
 that do not participate in the shell, and they behave.
+
+
+---
+
+## Body map
+
+The silhouette is a gauge, not a picture. Hand-authored inline SVG in a
+200 × 410 box, about 3 KB, no assets. Anatomical left renders on screen right.
+
+- **Outline** hairline `--hair`; head drawn but never filled, because no
+  measurement covers it.
+- **Fill** is the datum: a clip-path per region with a rect moved by
+  `translateY`. Transform only — never animate height.
+- **Scale** at the left edge, ticks at 0/25/50/75/100, figures in Readout.
+- **Readouts** sit at each region's own waterline, on the side that region is
+  on, spaced to a 12px minimum so two waterlines never collide. The leader is
+  an elbowed dashed polyline — give it `fill:none`, or it paints a filled
+  triangle across the card.
+- **Colour follows the entity**: fat `--signal`, muscle `--ember`, water a
+  teal `#19B6A8`. The teal still needs the colour-blind validation the chart
+  pair had; until then it is provisional.
+- **Motion** is one moment: fills rise from empty on open, staggered 45ms
+  bottom-up. Respects `prefers-reduced-motion`.
+- **Touch targets** are invisible 44px rects over each region. The arms are far
+  too thin to hit otherwise.
+- **No good/bad colour on deltas.** The sign carries direction (D44).
+
+Articulation is a midline and two knee creases only. Paired chest curves and a
+trapezius arc were both tried and both read as clothing — a V-neck and a hood.

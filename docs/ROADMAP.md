@@ -56,7 +56,17 @@ each stage is testable on its own.
 - Install on the iPhone from Safari, confirm it opens offline.
 - Confirm `CACHE_VERSION` bumping works by shipping a trivial change.
 
+## Stage 8 — Boditrax import and the body map  *(done 12 Dec 2026)*
+- `js/boditrax.js`: full-account CSV parser, privacy filter, validation.
+- Schema v2: segmental fat and muscle, ICW/ECW, phase angle, scores, `raw`.
+- Upsert on `scanId`, with `dismissedScans` so a delete survives re-import.
+- Pre-plan scans excluded from rate learning (D40); long goal pinned at 79.2 kg.
+- `js/bodymap.js`: anatomical silhouette on a calibrated scale (D42).
+
 ## Known follow-ups, deliberately not in v1
+- Validate the water teal for colour-blind separation on `#191919`.
+- "Before the program" divider on the Progress fat/muscle chart.
+- Segmental trend charts, once there are program scans to trend.
 - Notifications and reminders — impossible offline (D19).
 - Sync between phone and laptop — out of scope; one device is the master.
 - Barcode scanning — needs a network database.

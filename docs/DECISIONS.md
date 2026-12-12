@@ -262,3 +262,65 @@ for someone who cannot see it.
 **D36 — The rest-day action is a full-width quiet button.**
 It was a pill beside the text, wide enough to wrap onto two lines, which read
 as warped. Text first, button beneath, full width, one line.
+
+**D37 — Scans are imported from the raw Boditrax CSV, never trimmed by hand.**
+Boditrax exports the whole account as a multi-section CSV. The user's instinct
+was to delete the rows he didn't want and convert to xlsx before importing.
+That hand-edit is the only step in the pipeline that can corrupt data, it has
+to be repeated every fortnight, and it throws away the scan history that makes
+the rate learner work. The app takes the file exactly as it downloads.
+Rejected: parsing xlsx. It meant hand-rolling a ZIP reader against
+`DecompressionStream` for no gain once CSV was available.
+
+**D38 — The login section is discarded at the parser.**
+The export's fourth section holds the account email and ten login IP
+addresses. It is dropped inside `js/boditrax.js`, before anything is stored,
+not filtered later at the display layer. Anything that reaches `localStorage`
+also reaches the JSON backup, and neither has any business holding the user's
+IP addresses. The raw export is in `.gitignore` for the same reason.
+
+**D39 — A scan is keyed on its own timestamp, and deletes are remembered.**
+All 34 rows of one scan share a `CreatedDate` to the second, so that timestamp
+is the identity. Import is an upsert: known scans are left untouched and
+re-importing the same file changes nothing. Because every future export still
+contains the old scans, deleting one by hand has to record its `scanId` in
+`dismissedScans`, or the next import resurrects it.
+
+**D40 — Scans taken before the program are history, not evidence.**
+The five imported scans (21 Apr – 27 Sep 2026) all predate `programStartDate`.
+They measure a period the user was not following this plan: 0.15–0.19 kg of fat
+per week, against the 0.70 prior. Feeding them to the rate learner would have
+the app announce "your measured rate: 0.31 kg/week, from 5 scans" on day one —
+a confident number describing the wrong regime. They stay in the charts, they
+still pin lean mass, and they are excluded from `n` until two scans exist on or
+after the start date. `isPrePlan` is derived from the date, never stored, so
+moving the start date reclassifies every scan correctly.
+
+**D41 — The long goal is pinned by the scan, and it moved.**
+`CALCULATIONS.md` carried 83–86 kg as a provisional band. Measured fat-free
+mass is 67.3 kg, so 15% body fat implies **79.2 kg**. Landing at 85 kg at 15%
+would need 72.2 kg of lean mass, about +5 kg. That reframes the plan from
+"lose 11 kg" to "lose fat and build roughly 5 kg of lean" — and segmental data
+shows leg muscle falling across all five scans, which is the opposite.
+
+**D42 — The body map is an anatomical outline read as an instrument.**
+Five shape studies were built and compared (`docs/prototypes/body-shapes.html`):
+anatomical, blueprint, slabs, particle field, discrete meter. The chosen form is
+a hybrid: an anatomical silhouette, so the screen still says "you", carrying a
+calibrated 0–100 scale and a readout tagged at each region's own waterline, so
+it is a measurement rather than a picture. Slabs read more clearly but stop
+being a body, which is the only reason to prefer this over a bar chart.
+Rejected: Boditrax's own particle cloud. Its dot density is identical whether a
+region holds 1.4 kg or 17.6 kg, so it looks like data and encodes none.
+
+**D43 — Water is tinted, not filled.**
+Filling the silhouette to 50% puts the waterline at the hips, which reads as
+"the water is in my legs". Boditrax measures no per-limb water, so the body
+carries a uniform wash and the intracellular/extracellular split moves to a
+stacked bar. The gauge metaphor is used only where the data is actually
+segmental.
+
+**D44 — Segment deltas carry no good/bad colour.**
+Fat up was drawn red and fat down blue. That is the app passing judgement, it
+breaks on the Muscle tab where the meaning inverts, and it conflicts with the
+tone rule that a number is information. The sign carries the direction.

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Body map — shape studies</title>
+<style>
+:root{
+  --bg:#0B0D10; --surface-1:#191919; --surface-2:#202327;
+  --hairline:rgba(255,255,255,.08);
+  --text-1:#EFEFEF; --text-2:#9C9C9C; --text-3:#6B6F76;
+  --series-fat:#338CED; --series-muscle:#E76624;
+  --r-control:14px; --r-pill:999px;
+  --ease-spring:cubic-bezier(.22,1,.36,1); --t-base:240ms;
+  --metric:var(--series-fat);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text-1)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+     font-variant-numeric:tabular-nums;padding:22px 18px 60px}
+.wrap{max-width:920px;margin:0 auto}
+h1{font-size:28px;font-weight:700;letter-spacing:-.5px;margin:0 0 4px}
+.lede{color:var(--text-2);font-size:14px;margin:0 0 20px;max-width:62ch;line-height:1.5}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:26px;
+     position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5;
+     border-bottom:1px solid var(--hairline)}
+.seg{display:flex;background:rgba(255,255,255,.05);border-radius:var(--r-control);padding:3px}
+.seg button{border:0;background:transparent;cursor:pointer;color:var(--text-2);font:inherit;
+            font-size:14px;font-weight:600;height:36px;padding:0 16px;border-radius:11px}
+.seg button[aria-selected="true"]{background:var(--surface-2);color:var(--text-1)}
+.seg.metric button[aria-selected="true"]{color:var(--metric)}
+.stepper{display:flex;align-items:center;gap:2px;margin-left:auto}
+.stepper button{width:34px;height:34px;border:0;background:rgba(255,255,255,.05);color:var(--text-2);
+                font-size:18px;border-radius:var(--r-pill);cursor:pointer}
+.stepper button:disabled{opacity:.25}
+.stepper .d{font-size:13px;font-weight:600;color:var(--text-2);min-width:104px;text-align:center}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:16px}
+.card{background:var(--surface-1);border:1px solid var(--hairline);border-radius:18px;
+      padding:16px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.card h2{font-size:15px;font-weight:600;margin:0}
+.card p{font-size:12px;line-height:1.45;color:var(--text-3);margin:0 0 6px;min-height:52px}
+.card .holder{display:flex;justify-content:center;align-items:flex-end;padding:4px 0}
+svg{width:100%;max-width:190px;height:auto;overflow:visible}
+.fill{transition:transform 620ms var(--ease-spring)}
+.outline{fill:rgba(255,255,255,.03);stroke:var(--hairline);stroke-width:1.1}
+.edge{fill:none;stroke:var(--hairline);stroke-width:1.1}
+.head{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1.1}
+.detail{fill:none;stroke:rgba(255,255,255,.10);stroke-width:.8}
+.tick{stroke:rgba(255,255,255,.14);stroke-width:.8}
+.dash{fill:none;stroke:rgba(255,255,255,.18);stroke-width:.7;stroke-dasharray:2.5 2.5}
+.tx{fill:var(--text-3);font-size:8.5px;font-weight:600}
+.tv{fill:var(--text-2);font-size:9px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>Body map — shape studies</h1>
+<p class="lede">Five ways to draw the same five segments, on your real scans. Same data, same fill
+mechanism, different claim about what the picture is: a person, an instrument, or a readout.</p>
+
+<div class="bar">
+  <div class="seg metric" id="metricSeg">
+    <button data-m="fat">Fat</button><button data-m="muscle">Muscle</button>
+  </div>
+  <div class="seg mode" id="modeSeg">
+    <button data-k="kg">Kilograms</button><button data-k="share">Share</button>
+  </div>
+  <div class="stepper">
+    <button id="prev">&#8249;</button><span class="d" id="dt"></span><button id="next">&#8250;</button>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+</div>
+
+<script>
+const SCANS=[
+ {date:"2026-04-21",w:94.9,fat:31.1,mus:60.5,f:{core:18.5,leftArm:1.0,rightArm:1.0,leftLeg:5.3,rightLeg:5.3},m:{core:29.1,leftArm:2.8,rightArm:3.0,leftLeg:12.6,rightLeg:13.0}},
+ {date:"2026-05-07",w:93.0,fat:29.1,mus:60.6,f:{core:17.3,leftArm:1.0,rightArm:1.0,leftLeg:4.9,rightLeg:4.9},m:{core:29.6,leftArm:2.8,rightArm:3.0,leftLeg:12.4,rightLeg:12.8}},
+ {date:"2026-06-28",w:91.7,fat:28.2,mus:60.2,f:{core:17.0,leftArm:0.9,rightArm:0.9,leftLeg:4.7,rightLeg:4.7},m:{core:29.9,leftArm:2.7,rightArm:2.9,leftLeg:12.2,rightLeg:12.5}},
+ {date:"2026-08-30",w:93.6,fat:26.3,mus:64.0,f:{core:17.5,leftArm:1.6,rightArm:1.4,leftLeg:3.0,rightLeg:2.8},m:{core:32.9,leftArm:3.5,rightArm:3.7,leftLeg:11.7,rightLeg:12.2}},
+ {date:"2026-09-27",w:94.0,fat:26.7,mus:64.0,f:{core:17.6,leftArm:1.6,rightArm:1.4,leftLeg:3.2,rightLeg:2.9},m:{core:32.9,leftArm:3.6,rightArm:3.8,leftLeg:11.6,rightLeg:12.1}}];
+
+/* mirror a path across x=100 (all coords are written as "x,y" pairs) */
+const mir = d => d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,x,y)=>(200-parseFloat(x)).toFixed(1)+","+y);
+
+const TORSO="M78,68 C70,70 62,74 58,80 C56,86 57,92 60,96 C64,104 68,112 70,124 "+
+  "C71,136 70,150 69,164 C68,178 70,192 72,204 C73,208 76,211 80,211 L120,211 "+
+  "C124,211 127,208 128,204 C130,192 132,178 131,164 C130,150 129,136 130,124 "+
+  "C132,112 136,104 140,96 C143,92 144,86 142,80 C138,74 130,70 122,68 Z";
+const ARM_L="M58,80 C50,84 45,92 43,102 C41,114 40,126 39,138 C38,150 37,162 36,174 "+
+  "C35,184 34,192 34,197 C34,201 37,203 41,203 C45,203 48,201 48,197 C49,190 51,178 53,166 "+
+  "C55,152 57,138 59,124 C60,112 61,100 62,92 C62,86 61,82 58,80 Z";
+const LEG_L="M72,213 C72,213 78,217 88,217 C96,217 100,213 100,213 C101,228 100,243 98,258 "+
+  "C96,272 94,284 93,296 C93,302 94,308 95,316 C97,328 98,340 97,352 C96,366 94,378 93,388 "+
+  "C93,392 90,394 86,394 C82,394 79,392 79,388 C78,378 76,366 75,352 C74,340 75,328 77,316 "+
+  "C78,308 79,302 79,296 C78,284 76,272 74,258 C72,243 71,228 72,213 Z";
+
+/* id, path, bbox top, bbox bottom, label anchor side */
+const R=[
+ {id:"core",     d:TORSO,       t:68, b:211, cx:100, side:"r", nm:"Core"},
+ {id:"rightArm", d:ARM_L,       t:80, b:203, cx:41,  side:"l", nm:"R arm"},
+ {id:"leftArm",  d:mir(ARM_L),  t:80, b:203, cx:159, side:"r", nm:"L arm"},
+ {id:"rightLeg", d:LEG_L,       t:213,b:394, cx:86,  side:"l", nm:"R leg"},
+ {id:"leftLeg",  d:mir(LEG_L),  t:213,b:394, cx:114, side:"r", nm:"L leg"}];
+const HEAD='<ellipse class="head" cx="100" cy="40" rx="19" ry="22"/>';
+
+let i=SCANS.length-1, metric="fat", mode="share";
+const S=()=>SCANS[i], segs=()=>metric==="fat"?S().f:S().m;
+const col=()=>metric==="fat"?"var(--series-fat)":"var(--series-muscle)";
+function levels(){
+  const v=segs(), out={};
+  if(mode==="kg"){const mx=Math.max(...Object.values(v));for(const k in v)out[k]=v[k]/mx;}
+  else {const s=S();for(const k in v)out[k]=v[k]/(s.f[k]+s.m[k]);}
+  return out;
+}
+const yOf=(r,l)=>r.b-(r.b-r.t)*l;   // y of the waterline for region r at level l
+
+/* ---------- A. anatomical ---------- */
+function A(L){
+  let defs="<defs>"+R.map(r=>`<clipPath id="a-${r.id}"><path d="${r.d}"/></clipPath>`).join("")+"</defs>";
+  let g=HEAD;
+  R.forEach(r=>g+=`<path class="outline" d="${r.d}"/>`);
+  R.forEach((r,n)=>g+=`<g clip-path="url(#a-${r.id})"><rect class="fill" x="0" y="0" width="200" height="400"
+      fill="${col()}" style="transition-delay:${n*45}ms;transform:translateY(${yOf(r,L[r.id])}px)"/></g>`);
+  R.forEach(r=>g+=`<path class="edge" d="${r.d}"/>`);
+  // anatomical articulation, drawn over the fill
+  g+=`<path class="detail" d="M100,112 L100,206"/>
+      <path class="detail" d="M74,116 C83,126 91,131 99,133"/>
+      <path class="detail" d="M126,116 C117,126 109,131 101,133"/>
+      <path class="detail" d="M70,150 C78,154 86,156 99,157"/>
+      <path class="detail" d="M130,150 C122,154 114,156 101,157"/>
+      <path class="detail" d="M79,297 C84,300 88,300 93,297"/>
+      <path class="detail" d="M107,297 C112,300 116,300 121,297"/>`;
+  return svg(defs+g);
+}
+
+/* ---------- B. blueprint ---------- */
+function B(L){
+  let defs="<defs>"+R.map(r=>`<clipPath id="b-${r.id}"><path d="${r.d}"/></clipPath>`).join("")+"</defs>";
+  let g=HEAD;
+  // calibration ruler
+  g+=`<line class="tick" x1="12" y1="60" x2="12" y2="396"/>`;
+  [0,.25,.5,.75,1].forEach(p=>{const y=396-336*p;
+    g+=`<line class="tick" x1="8" y1="${y}" x2="16" y2="${y}"/><text class="tx" x="0" y="${y+3}">${p*100|0}</text>`;});
+  R.forEach(r=>g+=`<path class="edge" d="${r.d}"/>`);
+  // keep labels from colliding: lay them out per side with a minimum gap
+  const lay={l:[],r:[]};
+  R.forEach(r=>lay[r.side].push({r,y:yOf(r,L[r.id])}));
+  const ly={};
+  for(const side of ["l","r"]){
+    const a=lay[side].sort((p,q)=>p.y-q.y);
+    for(let k=1;k<a.length;k++) if(a[k].y-a[k-1].y<11) a[k].y=a[k-1].y+11;
+    a.forEach(o=>ly[o.r.id]=o.y);
+  }
+  R.forEach((r,n)=>{
+    const y=yOf(r,L[r.id]);
+    g+=`<g clip-path="url(#b-${r.id})">
+          <rect class="fill" x="0" y="0" width="200" height="400" fill="${col()}" opacity=".20"
+                style="transition-delay:${n*45}ms;transform:translateY(${y}px)"/>
+          <rect class="fill" x="0" y="0" width="200" height="1.6" fill="${col()}"
+                style="transition-delay:${n*45}ms;transform:translateY(${y}px)"/>
+        </g>`;
+    // leader + readout at the waterline
+    const ty=ly[r.id];
+    const lx = r.side==="l" ? 20 : 180, tx = r.side==="l" ? 18 : 182, anc = r.side==="l"?"end":"start";
+    g+=`<polyline class="dash" points="${r.cx},${y} ${lx},${y} ${lx},${ty}"/>
+        <text class="tv" x="${tx}" y="${ty+3}" text-anchor="${anc}">${segs()[r.id].toFixed(1)}</text>`;
+  });
+  return svg(defs+g);
+}
+
+/* ---------- C. slabs ---------- */
+function C(L){
+  const SL=[{id:"core",x:70,y:66,w:60,h:146},{id:"rightArm",x:32,y:84,w:26,h:122},
+            {id:"leftArm",x:142,y:84,w:26,h:122},{id:"rightLeg",x:64,y:224,w:30,h:168},
+            {id:"leftLeg",x:106,y:224,w:30,h:168}];
+  let defs="<defs>"+SL.map(s=>`<clipPath id="c-${s.id}"><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="13"/></clipPath>`).join("")+"</defs>";
+  let g=`<ellipse class="head" cx="100" cy="36" rx="17" ry="19"/>`;
+  SL.forEach((s,n)=>{
+    const y=s.y+s.h-s.h*L[s.id];
+    g+=`<rect class="outline" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="13"/>
+        <g clip-path="url(#c-${s.id})"><rect class="fill" x="0" y="0" width="200" height="400" fill="${col()}"
+           style="transition-delay:${n*45}ms;transform:translateY(${y}px)"/></g>`;
+  });
+  return svg(defs+g);
+}
+
+/* ---------- D. field: Boditrax's dots, but density is the value ---------- */
+const hash=(x,y)=>{const v=Math.sin(x*12.9898+y*78.233)*43758.5453;return v-Math.floor(v);};
+function D(L){
+  let defs="<defs>"+R.map(r=>`<clipPath id="d-${r.id}"><path d="${r.d}"/></clipPath>`).join("")+"</defs>";
+  let g=HEAD;
+  R.forEach(r=>{
+    let dots="";
+    for(let x=26;x<=174;x+=6.4) for(let y=r.t-5;y<=r.b+5;y+=6.4){
+      const h=hash(x,y), on=h<L[r.id];
+      const jx=(hash(x+1,y)-.5)*6.2, jy=(hash(x,y+1)-.5)*6.2;
+      dots+=`<circle cx="${(x+jx).toFixed(1)}" cy="${(y+jy).toFixed(1)}" r="${on?1.95:1.25}"
+              fill="${on?col():"rgba(255,255,255,.055)"}"/>`;
+    }
+    g+=`<g clip-path="url(#d-${r.id})">${dots}</g>`;
+  });
+  R.forEach(r=>g+=`<path class="edge" d="${r.d}" style="stroke:rgba(255,255,255,.05)"/>`);
+  return svg(defs+g);
+}
+
+/* ---------- E. meter: discrete blocks ---------- */
+function E(L){
+  const K=14;
+  let defs="<defs>"+R.map(r=>`<clipPath id="e-${r.id}"><path d="${r.d}"/></clipPath>`).join("")+"</defs>";
+  let g=HEAD;
+  R.forEach(r=>{
+    const H=(r.b-r.t)/K, lit=Math.round(L[r.id]*K);
+    let bl="";
+    for(let k=0;k<K;k++){
+      const y=r.b-(k+1)*H;
+      bl+=`<rect x="0" y="${y+0.9}" width="200" height="${(H-1.8).toFixed(2)}"
+            fill="${k<lit?col():"rgba(255,255,255,.028)"}"/>`;
+    }
+    g+=`<g clip-path="url(#e-${r.id})">${bl}</g>`;
+  });
+  R.forEach(r=>g+=`<path class="edge" d="${r.d}"/>`);
+  return svg(defs+g);
+}
+
+const svg=inner=>`<svg viewBox="0 0 200 410" aria-hidden="true">${inner}</svg>`;
+
+const CARDS=[
+ ["Anatomical","Contoured body with shoulder, chest and knee articulation. The most human and the least like an instrument — closest to Boditrax, but the fill is real data.",A],
+ ["Blueprint","Stroke-only body on a calibrated scale, each region tagged at its own waterline. This is the measurement vernacular DESIGN.md asks for.",B],
+ ["Slabs","Five separated gauges in a body arrangement. Abstract, no anatomy to misread, and by far the easiest to compare across regions.",C],
+ ["Field","Boditrax's particle cloud — except the density of lit dots is the value. Their version looks identical at 1.4 kg and 17.6 kg.",D],
+ ["Meter","Fourteen discrete steps rather than a smooth level. BIA is not accurate to 0.1 kg, so steps arguably claim less than a continuous fill does.",E]
+];
+
+function render(){
+  document.documentElement.style.setProperty("--metric",
+    metric==="fat"?"var(--series-fat)":"var(--series-muscle)");
+  document.querySelectorAll("#metricSeg button").forEach(b=>b.setAttribute("aria-selected",b.dataset.m===metric));
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.setAttribute("aria-selected",b.dataset.k===mode));
+  document.getElementById("dt").textContent=new Date(S().date+"T12:00")
+    .toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  document.getElementById("prev").disabled=i===0;
+  document.getElementById("next").disabled=i===SCANS.length-1;
+  const L=levels();
+  document.getElementById("grid").innerHTML=CARDS.map(([t,p,fn])=>
+    `<div class="card"><h2>${t}</h2><p>${p}</p><div class="holder">${fn(L)}</div></div>`).join("");
+}
+document.querySelectorAll("#metricSeg button").forEach(b=>b.onclick=()=>{metric=b.dataset.m;render();});
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{mode=b.dataset.k;render();});
+document.getElementById("prev").onclick=()=>{if(i>0){i--;render();}};
+document.getElementById("next").onclick=()=>{if(i<SCANS.length-1){i++;render();}};
+render();
+</script>
+</body></html>

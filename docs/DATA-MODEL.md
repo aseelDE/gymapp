@@ -110,20 +110,43 @@ localStorage key:  gymapp.v1
     }
   ],
 
+  // schema 2. Every v1 field keeps its name, so a hand-entered scan stays
+  // valid and the migration is additive. Everything is optional.
   "scans": [
     {
-      "date": "2026-12-13",
-      "weightKg": null,
-      "bodyFatPct": null,
-      "fatMassKg": null,
-      "muscleMassKg": null,
-      "waterPct": null,
-      "visceralFat": null,
-      "bmr": null,
-      "metabolicAge": null,
-      "boneMassKg": null
+      "scanId": "2026-09-27T14:34:32",   // identity: the export's CreatedDate
+      "date": "2026-09-27",
+      "source": "boditrax-csv",          // or "manual"
+      "weightKg": 94,
+      "bodyFatPct": 28.4,                // derived: fat / weight
+      "fatMassKg": 26.7,
+      "muscleMassKg": 64,
+      "leanMassKg": 67.3,                // the export's FatFreeMass
+      "boneMassKg": 3.3,
+      "waterMassKg": 47,
+      "waterPct": 50.0,                  // derived: water / weight
+      "visceralFat": 9,
+      "bmr": 2033,                       // kcal, converted from bmrKj
+      "bmrKj": 8506,                     // as exported
+      "metabolicAge": 40,
+      "bmi": 28.4,
+      "segments": {
+        "fat":    { "core": 17.6, "leftArm": 1.6, "rightArm": 1.4,
+                    "leftLeg": 3.2, "rightLeg": 2.9 },
+        "muscle": { "core": 32.9, "leftArm": 3.6, "rightArm": 3.8,
+                    "leftLeg": 11.6, "rightLeg": 12.1 }
+      },
+      "water": { "intracellular": 27.2, "extracellular": 19.8 },
+      "phaseAngle": { "leftArm": 6.1, "rightArm": 6.3,
+                      "leftLeg": 5.7, "rightLeg": 6.0 },
+      "scores": { "boditrax": 633, "legMuscle": 90 },
+      "raw": { }                         // all 34 exported pairs, verbatim
     }
   ],
+
+  // scanIds the user deleted. Every export still contains them, so without
+  // this the next import would bring them back. See DECISIONS D39.
+  "dismissedScans": [],
 
   "foods": [
     { "id": "f_chicken", "name": "Chicken breast", "unit": "g",
@@ -172,6 +195,14 @@ localStorage key:  gymapp.v1
 **Why attendance is separate from sessions.** A visit can exist without a
 workout log (D1), and a `missed` or `rest` day has no session at all. Deriving
 attendance from the session list would make a one-tap visit impossible.
+
+**Why `raw` is kept.** A Boditrax metric the app does not model yet is already
+in storage when it is needed, instead of requiring a re-import. `MuscleScore`
+(always 0) and `BmrScore` live only there.
+
+**`prePlan` is not stored.** Whether a scan predates the program is derived from
+`date < profile.programStartDate`, so moving the start date reclassifies the
+history rather than leaving a stale flag behind. See DECISIONS D40.
 
 **Why `bodyweight` is separate from `scans`.** Scans are biweekly and rich;
 weight can be logged daily and is the input to the 7-day moving average.

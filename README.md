@@ -12,6 +12,16 @@ Built and tested locally: all seven screens, zero console errors, data survives
 a reload, the service worker registers and the app loads with the network off.
 Not yet deployed — see `docs/ROADMAP.md` stage 7.
 
+## Boditrax scans
+
+Export your account from the Boditrax app and pick the CSV in **Body → Import
+from Boditrax**, exactly as it downloads. Nothing needs trimming or converting.
+Scans already stored are recognised, so re-importing the same file changes
+nothing — the fortnightly routine is export, pick, confirm.
+
+The export also contains the account email and login IP addresses. Those are
+discarded by the parser and never stored. The raw export is gitignored.
+
 ## Running it locally
 
 Open `index.html` in a browser. That's all — there is no build step and no

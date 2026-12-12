@@ -9,3 +9,6 @@ desktop.ini
 
 # local backups exported from the app
 gymapp-backup-*.json
+
+# the raw Boditrax account export: holds the email address and login IPs
+boditrax files/

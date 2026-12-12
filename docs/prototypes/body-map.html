@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0B0D10">
+<title>Body map — design prototype</title>
+<style>
+:root{
+  --bg:#0B0D10; --surface-1:#191919; --surface-2:#202327;
+  --hairline:rgba(255,255,255,.08);
+  --text-1:#EFEFEF; --text-2:#9C9C9C; --text-3:#6B6F76;
+  --accent:#338CED;
+  --series-fat:#338CED; --series-muscle:#E76624; --series-water:#19B6A8;
+  --r-card:20px; --r-control:14px; --r-pill:999px;
+  --gap:12px; --pad:16px;
+  --ease-spring:cubic-bezier(.22,1,.36,1);
+  --t-fast:140ms; --t-base:240ms;
+  --metric:var(--series-fat);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:#07080A;color:var(--text-1)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  display:flex;justify-content:center;min-height:100dvh;
+}
+.phone{
+  width:100%;max-width:412px;background:var(--bg);
+  padding:calc(var(--pad) + 4px) var(--pad) 40px;
+  display:flex;flex-direction:column;gap:15px;
+  border-left:1px solid rgba(255,255,255,.04);
+  border-right:1px solid rgba(255,255,255,.04);
+}
+
+/* ---- header ---- */
+.hdr{display:flex;align-items:baseline;justify-content:space-between}
+.hdr h1{font-size:34px;font-weight:700;letter-spacing:-.6px;margin:0}
+.stepper{display:flex;align-items:center;gap:2px}
+.stepper button{
+  width:34px;height:34px;border:0;background:transparent;color:var(--text-2);
+  font-size:19px;line-height:1;border-radius:var(--r-pill);cursor:pointer;
+}
+.stepper button:disabled{opacity:.25;cursor:default}
+.stepper .date{font-size:13px;font-weight:600;color:var(--text-2);min-width:84px;text-align:center}
+
+/* ---- segmented controls ---- */
+.seg{
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+  background:rgba(255,255,255,.05);border-radius:var(--r-control);padding:3px;
+  position:relative;
+}
+.seg button{
+  position:relative;z-index:1;border:0;background:transparent;cursor:pointer;
+  color:var(--text-2);font:inherit;font-size:14px;font-weight:600;
+  height:38px;border-radius:11px;transition:color var(--t-fast);
+}
+.seg button[aria-selected="true"]{color:var(--text-1)}
+.seg .thumb{
+  position:absolute;z-index:0;top:3px;bottom:3px;left:3px;
+  background:var(--surface-2);border-radius:11px;
+  box-shadow:0 1px 3px rgba(0,0,0,.4);
+  transition:transform var(--t-base) var(--ease-spring),width var(--t-base) var(--ease-spring);
+}
+.seg.metric button[aria-selected="true"]{color:var(--metric)}
+
+/* ---- hero ---- */
+.hero{display:flex;flex-direction:column;gap:3px}
+.hero .cap{font-size:13px;font-weight:600;color:var(--text-3)}
+.hero .val{
+  font-size:44px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;
+  color:var(--text-1);
+}
+.hero .val em{font-style:normal;font-size:20px;font-weight:600;color:var(--text-2);letter-spacing:0}
+.hero .sub{font-size:14px;color:var(--text-2)}
+
+/* ---- body svg ---- */
+.stage{display:flex;justify-content:center;padding:0;margin:-6px 0 -4px}
+svg.body{width:100%;max-width:250px;height:auto;overflow:visible}
+.outline{fill:rgba(255,255,255,.028);stroke:var(--hairline);stroke-width:1.1}
+.head{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1.1}
+.fill{transition:transform 620ms var(--ease-spring);}
+.ghost{fill:rgba(255,255,255,.55);transition:transform 620ms var(--ease-spring);opacity:0}
+.showghost .ghost{opacity:1}
+.hit{fill:transparent;cursor:pointer}
+.region{transition:opacity var(--t-base)}
+.dimmed .region:not(.sel){opacity:.3}
+.tick{stroke:var(--hairline);stroke-width:1}
+.lbl{fill:var(--text-3);font-size:9px;font-weight:600;letter-spacing:.2px}
+
+/* ---- rows ---- */
+.rows{display:flex;flex-direction:column;gap:1px;
+  background:rgba(255,255,255,.045);border-radius:var(--r-card);overflow:hidden;
+  border:1px solid var(--hairline);
+}
+.row{
+  display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;
+  background:var(--surface-1);padding:13px 15px;min-height:46px;cursor:pointer;
+  transition:background var(--t-fast);
+}
+.row.sel{background:var(--surface-2)}
+.row .nm{font-size:15px;color:var(--text-1);display:flex;align-items:center;gap:9px}
+.row .swatch{width:3px;height:17px;border-radius:2px;background:var(--metric);opacity:.85}
+.row .a{font-size:15px;font-weight:600;min-width:62px;text-align:right}
+.row .b{font-size:13px;color:var(--text-2);min-width:54px;text-align:right}
+.row .b.delta{color:var(--text-2);font-variant-numeric:tabular-nums}
+
+.sbar{display:flex;height:12px;border-radius:var(--r-pill);overflow:hidden;gap:2px}
+.sbar span{display:block;background:var(--series-water);transition:flex-grow var(--t-base)}
+.sbar #sb-ecw{opacity:.34}
+.note{font-size:12px;line-height:1.5;color:var(--text-3);padding:0 2px}
+.wkey{display:flex;gap:16px;padding:0 2px;font-size:12px;color:var(--text-2)}
+.wkey i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+
+@media (prefers-reduced-motion:reduce){
+  .fill,.ghost,.thumb,.region,.row{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="hdr">
+    <h1>Body</h1>
+    <div class="stepper">
+      <button id="prev" aria-label="Previous scan">&#8249;</button>
+      <span class="date" id="scandate"></span>
+      <button id="next" aria-label="Next scan">&#8250;</button>
+    </div>
+  </div>
+
+  <div class="seg metric" id="metricSeg" role="tablist">
+    <span class="thumb"></span>
+    <button role="tab" data-m="fat">Fat</button>
+    <button role="tab" data-m="muscle">Muscle</button>
+    <button role="tab" data-m="water">Water</button>
+  </div>
+
+  <div class="hero">
+    <span class="cap" id="heroCap">Total fat mass</span>
+    <span class="val" id="heroVal"></span>
+    <span class="sub" id="heroSub"></span>
+  </div>
+
+  <div class="stage">
+    <svg class="body" id="svg" viewBox="0 0 200 400" aria-label="Body composition map"></svg>
+  </div>
+
+  <div class="seg mode" id="modeSeg" role="tablist">
+    <span class="thumb"></span>
+    <button role="tab" data-k="kg">Kilograms</button>
+    <button role="tab" data-k="share">Share</button>
+    <button role="tab" data-k="change">Change</button>
+  </div>
+
+  <div class="sbar" id="sbar" hidden><span id="sb-icw"></span><span id="sb-ecw"></span></div>
+  <div class="rows" id="rows"></div>
+  <div class="wkey" id="wkey" hidden></div>
+  <p class="note" id="note"></p>
+
+</div>
+
+<script>
+/* ---------------- data: the five real Boditrax scans ---------------- */
+const SCANS = [
+ {date:"2026-04-21", w:94.9, fat:31.1, mus:60.5, water:39.2, icw:23.5, ecw:15.7,
+  f:{core:18.5,leftArm:1.0,rightArm:1.0,leftLeg:5.3,rightLeg:5.3},
+  m:{core:29.1,leftArm:2.8,rightArm:3.0,leftLeg:12.6,rightLeg:13.0}},
+ {date:"2026-05-07", w:93.0, fat:29.1, mus:60.6, water:39.6, icw:23.8, ecw:15.8,
+  f:{core:17.3,leftArm:1.0,rightArm:1.0,leftLeg:4.9,rightLeg:4.9},
+  m:{core:29.6,leftArm:2.8,rightArm:3.0,leftLeg:12.4,rightLeg:12.8}},
+ {date:"2026-06-28", w:91.7, fat:28.2, mus:60.2, water:38.7, icw:23.1, ecw:15.6,
+  f:{core:17.0,leftArm:0.9,rightArm:0.9,leftLeg:4.7,rightLeg:4.7},
+  m:{core:29.9,leftArm:2.7,rightArm:2.9,leftLeg:12.2,rightLeg:12.5}},
+ {date:"2026-08-30", w:93.6, fat:26.3, mus:64.0, water:47.0, icw:27.2, ecw:19.8,
+  f:{core:17.5,leftArm:1.6,rightArm:1.4,leftLeg:3.0,rightLeg:2.8},
+  m:{core:32.9,leftArm:3.5,rightArm:3.7,leftLeg:11.7,rightLeg:12.2}},
+ {date:"2026-09-27", w:94.0, fat:26.7, mus:64.0, water:47.0, icw:27.2, ecw:19.8,
+  f:{core:17.6,leftArm:1.6,rightArm:1.4,leftLeg:3.2,rightLeg:2.9},
+  m:{core:32.9,leftArm:3.6,rightArm:3.8,leftLeg:11.6,rightLeg:12.1}}
+];
+
+/* ---- silhouette. NOTE: anatomical left renders on screen RIGHT ---- */
+const P_CORE = "M62,76 C63,71 71,66 82,65 L118,65 C129,66 137,71 138,76 C140,94 137,112 133,130 C130,148 128,166 129,183 C130,194 131,200 131,204 C131,208 127,210 123,210 L77,210 C73,210 69,208 69,204 C69,200 70,194 71,183 C72,166 70,148 67,130 C63,112 60,94 62,76 Z";
+const P_ARM_SL = "M60,78 C52,82 47,90 45,100 C42,120 39,141 37,161 C35,177 34,189 34,195 C34,200 37,202 41,202 C45,202 48,200 48,195 C49,181 52,161 55,141 C58,120 61,98 63,86 Z";
+const P_ARM_SR = "M140,78 C148,82 153,90 155,100 C158,120 161,141 163,161 C165,177 166,189 166,195 C166,200 163,202 159,202 C155,202 152,200 152,195 C151,181 148,161 145,141 C142,120 139,98 137,86 Z";
+const P_LEG_SL = "M68,212 C68,212 74,215 84,215 C94,215 98,212 98,212 C98,233 97,253 95,273 C93,297 91,331 90,359 C89,375 88,383 88,387 C88,391 85,393 81,393 C77,393 74,391 74,387 C74,383 74,375 74,359 C73,331 71,297 70,273 C68,253 68,233 68,212 Z";
+const P_LEG_SR = "M132,212 C132,212 126,215 116,215 C106,215 102,212 102,212 C102,233 103,253 105,273 C107,297 109,331 110,359 C111,375 112,383 112,387 C112,391 115,393 119,393 C123,393 126,391 126,387 C126,383 126,375 126,359 C127,331 129,297 130,273 C132,253 132,233 132,212 Z";
+
+const REGIONS = [
+  {id:"core",     label:"Core",      d:P_CORE,   top:65, bot:210, hit:[58,65,84,145]},
+  {id:"rightArm", label:"Right arm", d:P_ARM_SL, top:78, bot:202, hit:[28,78,38,124]},
+  {id:"leftArm",  label:"Left arm",  d:P_ARM_SR, top:78, bot:202, hit:[134,78,38,124]},
+  {id:"rightLeg", label:"Right leg", d:P_LEG_SL, top:212,bot:393, hit:[64,212,36,181]},
+  {id:"leftLeg",  label:"Left leg",  d:P_LEG_SR, top:212,bot:393, hit:[100,212,36,181]}
+];
+const BODY_TOP = 14, BODY_BOT = 393;
+
+let iScan = SCANS.length - 1, metric = "fat", mode = "kg", sel = null;
+
+const $ = s => document.querySelector(s);
+const svg = $("#svg");
+const COLOR = {fat:"var(--series-fat)", muscle:"var(--series-muscle)", water:"var(--series-water)"};
+const NAME  = {fat:"fat", muscle:"muscle", water:"water"};
+
+/* ---------------- build the svg once ---------------- */
+function buildSvg(){
+  let defs = "<defs>";
+  REGIONS.forEach(r => defs += `<clipPath id="c-${r.id}"><path d="${r.d}"/></clipPath>`);
+  defs += `<clipPath id="c-body">${REGIONS.map(r=>`<path d="${r.d}"/>`).join("")}`
+        + `<ellipse cx="100" cy="36" rx="19" ry="22"/></clipPath>`;
+  defs += "</defs>";
+
+  let g = "";
+  // head: outline only, never carries data
+  g += `<ellipse class="head" cx="100" cy="36" rx="19" ry="22"/>`;
+  // whole-body water layers (hidden unless metric = water)
+  g += `<g id="watergrp" clip-path="url(#c-body)" style="display:none">
+          <rect id="w-ecw" x="0" width="200" height="400" y="0" fill="var(--series-water)" opacity=".34"/>
+          <rect id="w-icw" x="0" width="200" height="400" y="0" fill="var(--series-water)" opacity=".9"/>
+        </g>`;
+  // five segment regions
+  REGIONS.forEach(r => {
+    g += `<g class="region" data-id="${r.id}">
+            <path class="outline" d="${r.d}"/>
+            <g clip-path="url(#c-${r.id})">
+              <rect class="fill" data-id="${r.id}" x="0" width="200" height="400" y="0"/>
+              <rect class="ghost" data-id="${r.id}" x="0" width="200" height="1.6" y="0"/>
+            </g>
+          </g>`;
+  });
+  // outlines again on top so edges stay crisp over the fills
+  REGIONS.forEach(r => g += `<path class="outline" style="fill:none" d="${r.d}"/>`);
+  REGIONS.forEach(r => g += `<rect class="hit" data-id="${r.id}" x="${r.hit[0]}" y="${r.hit[1]}" width="${r.hit[2]}" height="${r.hit[3]}"/>`);
+  svg.innerHTML = defs + g;
+
+  svg.querySelectorAll(".hit").forEach(h =>
+    h.addEventListener("click", () => {
+      sel = (sel === h.dataset.id) ? null : h.dataset.id;
+      render();
+    }));
+}
+
+/* ---------------- value helpers ---------------- */
+const scan = () => SCANS[iScan];
+const prev = () => iScan > 0 ? SCANS[iScan-1] : null;
+const segs = s => metric === "fat" ? s.f : s.m;
+
+function shareOf(s, id){            // fat (or muscle) as a share of that region's fat+muscle
+  return segs(s)[id] / (s.f[id] + s.m[id]);
+}
+function levelFor(s, id){
+  if (mode === "kg"){
+    const v = segs(s), max = Math.max(...Object.values(v));
+    return v[id] / max;             // relative magnitude across regions
+  }
+  return shareOf(s, id);            // share + change both use the share level
+}
+const fmt = n => n.toFixed(1);
+const pct = n => (n*100).toFixed(1) + "%";
+const sign = n => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + Math.abs(n).toFixed(1);
+
+/* ---------------- render ---------------- */
+function render(){
+  const s = scan(), p = prev();
+  document.documentElement.style.setProperty("--metric", COLOR[metric]);
+  $("#scandate").textContent = new Date(s.date+"T12:00").toLocaleDateString("en-GB",
+      {day:"numeric", month:"short", year:"numeric"});
+  $("#prev").disabled = iScan === 0;
+  $("#next").disabled = iScan === SCANS.length-1;
+
+  document.querySelectorAll("#metricSeg button").forEach(b =>
+    b.setAttribute("aria-selected", b.dataset.m === metric));
+  document.querySelectorAll("#modeSeg button").forEach(b =>
+    b.setAttribute("aria-selected", b.dataset.k === mode));
+  moveThumb("#metricSeg"); moveThumb("#modeSeg");
+  $("#modeSeg").style.display = metric === "water" ? "none" : "";
+
+  svg.classList.toggle("showghost", mode === "change" && !!p && metric !== "water");
+  svg.classList.toggle("dimmed", !!sel);
+  svg.querySelectorAll(".region").forEach(r => r.classList.toggle("sel", r.dataset.id === sel));
+
+  metric === "water" ? renderWater(s, p) : renderSegments(s, p);
+}
+
+function renderSegments(s, p){
+  $("#watergrp").style.display = "none";
+  svg.querySelectorAll(".region").forEach(r => r.style.display = "");
+  $("#sbar").hidden = true;
+  $("#w-icw").style.display = "";
+
+  REGIONS.forEach((r, i) => {
+    const h = r.bot - r.top;
+    const fill  = svg.querySelector(`.fill[data-id="${r.id}"]`);
+    const ghost = svg.querySelector(`.ghost[data-id="${r.id}"]`);
+    fill.setAttribute("fill", COLOR[metric]);
+    fill.style.transitionDelay = (i * 45) + "ms";
+    fill.style.transform = `translateY(${r.bot - levelFor(s, r.id) * h}px)`;
+    if (p){
+      ghost.style.transitionDelay = (i * 45) + "ms";
+      ghost.style.transform = `translateY(${r.bot - levelFor(p, r.id) * h}px)`;
+    }
+  });
+
+  // hero
+  const total = metric === "fat" ? s.fat : s.mus;
+  if (sel){
+    const r = REGIONS.find(x => x.id === sel);
+    $("#heroCap").textContent = r.label + " \u2014 " + NAME[metric];
+    $("#heroVal").innerHTML = fmt(segs(s)[sel]) + " <em>kg</em>";
+    $("#heroSub").textContent = pct(shareOf(s, sel)) + " of this region \u00b7 "
+      + (segs(s)[sel]/total*100).toFixed(0) + "% of total";
+  } else {
+    $("#heroCap").textContent = "Total " + NAME[metric] + " mass";
+    $("#heroVal").innerHTML = fmt(total) + " <em>kg</em>";
+    $("#heroSub").textContent = (total/s.w*100).toFixed(1) + "% of bodyweight \u00b7 "
+      + fmt(s.w) + " kg total";
+  }
+
+  // rows, ranked
+  const rows = [...REGIONS].sort((a,b) => segs(s)[b.id] - segs(s)[a.id]);
+  $("#rows").innerHTML = rows.map(r => {
+    const v = segs(s)[r.id];
+    let right, cls = "";
+    if (mode === "kg")        right = (v / (metric==="fat"?s.fat:s.mus) * 100).toFixed(0) + "% of total";
+    else if (mode === "share")right = pct(shareOf(s, r.id));
+    else {
+      const d = p ? v - segs(p)[r.id] : 0;
+      right = p ? sign(d) + " kg" : "\u2014";
+      cls = " delta";
+    }
+    return `<div class="row${r.id===sel?" sel":""}" data-id="${r.id}">
+       <span class="nm"><i class="swatch"></i>${r.label}</span>
+       <span class="a">${fmt(v)} kg</span>
+       <span class="b${cls}">${right}</span></div>`;
+  }).join("");
+  bindRows();
+
+  $("#wkey").hidden = true;
+  $("#note").textContent = mode === "change"
+    ? "The pale line marks the level at the previous scan. Left and right are yours, not the screen's."
+    : mode === "share"
+      ? "Fill height is this region's " + NAME[metric] + " as a share of its own fat plus muscle \u2014 comparable between a leg and an arm."
+      : "Fill height is each region's mass relative to the largest region. Left and right are yours, not the screen's.";
+}
+
+function renderWater(s, p){
+  svg.querySelectorAll(".region").forEach(r => r.style.display = "none");
+  $("#watergrp").style.display = "";
+  // Water is not localised -- Boditrax gives no per-limb value -- so the body is
+  // washed uniformly and the quantity is carried by the stacked bar, not by a level.
+  const totalLvl = s.water / s.w;
+  $("#w-icw").style.display = "none";
+  $("#w-ecw").style.opacity = ".42";
+  $("#w-ecw").style.transform = "translateY(0px)";
+  $("#sbar").hidden = false;
+  $("#sb-icw").style.flexGrow = s.icw;
+  $("#sb-ecw").style.flexGrow = s.ecw;
+
+  $("#heroCap").textContent = "Total body water";
+  $("#heroVal").innerHTML = fmt(s.water) + " <em>kg</em>";
+  $("#heroSub").textContent = (totalLvl*100).toFixed(1) + "% of bodyweight";
+
+  const ratio = s.ecw / s.water;
+  const dp = p ? s.water - p.water : null;
+  $("#rows").innerHTML = `
+    <div class="row"><span class="nm"><i class="swatch"></i>Intracellular</span>
+      <span class="a">${fmt(s.icw)} kg</span><span class="b">${(s.icw/s.water*100).toFixed(1)}%</span></div>
+    <div class="row"><span class="nm"><i class="swatch" style="opacity:.4"></i>Extracellular</span>
+      <span class="a">${fmt(s.ecw)} kg</span><span class="b">${(ratio*100).toFixed(1)}%</span></div>
+    <div class="row"><span class="nm">Since last scan</span>
+      <span class="a">${dp===null?"\u2014":sign(dp)+" kg"}</span><span class="b"></span></div>`;
+
+  $("#wkey").hidden = false;
+  $("#wkey").innerHTML =
+    `<span><i style="background:var(--series-water)"></i>Intracellular</span>
+     <span><i style="background:var(--series-water);opacity:.34"></i>Extracellular</span>`;
+  $("#note").textContent = "Boditrax measures no per-limb water, so the body is tinted rather than filled "
+    + "\u2014 the split is in the bar, not a place. The extracellular ratio (" + ratio.toFixed(3)
+    + ") is a number to watch move across scans, not a verdict.";
+}
+
+function bindRows(){
+  document.querySelectorAll(".row[data-id]").forEach(el =>
+    el.addEventListener("click", () => {
+      sel = (sel === el.dataset.id) ? null : el.dataset.id;
+      render();
+    }));
+}
+
+function moveThumb(seg){
+  const el = $(seg), btns = [...el.querySelectorAll("button")];
+  const i = btns.findIndex(b => b.getAttribute("aria-selected") === "true");
+  const t = el.querySelector(".thumb"), w = (el.clientWidth - 6) / btns.length;
+  t.style.width = w + "px";
+  t.style.transform = `translateX(${i * w}px)`;
+}
+
+document.querySelectorAll("#metricSeg button").forEach(b =>
+  b.addEventListener("click", () => { metric = b.dataset.m; sel = null; render(); }));
+document.querySelectorAll("#modeSeg button").forEach(b =>
+  b.addEventListener("click", () => { mode = b.dataset.k; render(); }));
+$("#prev").addEventListener("click", () => { if (iScan > 0){ iScan--; render(); }});
+$("#next").addEventListener("click", () => { if (iScan < SCANS.length-1){ iScan++; render(); }});
+window.addEventListener("resize", () => { moveThumb("#metricSeg"); moveThumb("#modeSeg"); });
+
+buildSvg();
+render();
+// let the fills animate up from empty on first paint
+REGIONS.forEach(r => {
+  const f = svg.querySelector(`.fill[data-id="${r.id}"]`);
+  f.style.transition = "none"; f.style.transform = `translateY(${r.bot}px)`;
+  f.getBoundingClientRect(); f.style.transition = "";
+});
+requestAnimationFrame(() => requestAnimationFrame(render));
+</script>
+</body>
+</html>

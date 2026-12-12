@@ -126,10 +126,35 @@ Two sections on one screen: the scan history and the goal.
 
 ### Scans
 
-A `+ New scan` button opens a form whose fields are in **Boditrax readout
-order** so the numbers can be copied straight off the phone in about a minute:
+**Import is the normal path.** Export the account from the Boditrax app and
+pick the file exactly as it downloads — no trimming, no converting. A preview
+names how many scans the file holds, how many are already stored and how many
+are new; confirming imports only the new ones. Re-importing the same file
+changes nothing, so the fortnightly ritual is export, pick, confirm.
+
+A `+ New scan` button still opens a form whose fields are in **Boditrax readout
+order**, for a scan taken elsewhere or when an export fails:
 date · weight · body fat % · fat mass · muscle mass · total body water % ·
 visceral fat · BMR · metabolic age · bone mass. Every field is optional.
+
+### Body map
+
+Below the latest scan, when a scan carries segmental data. An anatomical
+silhouette against a calibrated 0–100 scale, each region tagged with its value
+at its own waterline. **Fat / Muscle / Water** switch in place; the body never
+re-navigates, so scans stay comparable.
+
+Three modes, for fat and muscle:
+
+- **Kilograms** — fill is each region's mass against the largest region.
+- **Share** — fill is that region's fat as a proportion of its own fat plus
+  muscle, so an arm and a leg compare fairly. The default.
+- **Change** — a pale line marks the previous scan's level.
+
+Tapping a region or its row isolates it and moves the hero number to it. A
+stepper moves between scans. Water has no modes: no per-limb water is measured,
+so the body is tinted and the intracellular/extracellular split is a stacked
+bar. Left and right are the user's, not the screen's.
 
 Below it: the scan history as a table, each row editable, with the delta from
 the previous scan shown per field.

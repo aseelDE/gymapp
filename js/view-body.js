@@ -1,4 +1,6 @@
-import { db, save } from './store.js';
+import { db, save, upsertScans, deleteScan } from './store.js';
+import { parseBoditraxCsv } from './boditrax.js';
+import { bodyMapCard, hasSegments } from './bodymap.js';
 import * as C from './calc.js';
 import { num, n, signed, esc, ICON, sheet, closeSheet, toast, confirmSheet } from './ui.js';
 import { lineChart, dataTable } from './charts.js';
@@ -14,6 +16,40 @@ const FIELDS = [
   ['metabolicAge', 'Metabolic age', 'years', 1],
   ['boneMassKg', 'Bone mass', 'kg', 0.1]
 ];
+
+// which scan the map is showing, and how
+const bm = { metric: 'fat', mode: 'share', sel: null, scanId: null };
+
+const mapped = () => db.scans.filter(hasSegments).sort((a, b) => a.scanId < b.scanId ? -1 : 1);
+
+function bodyMapSection() {
+  const list = mapped();
+  if (!list.length) return '';
+  let i = list.findIndex(x => x.scanId === bm.scanId);
+  if (i < 0) i = list.length - 1;
+  const s = list[i], prev = i > 0 ? list[i - 1] : null;
+  return '<div class="row between" style="align-items:center;margin-top:4px">' +
+      '<div class="sec-h" style="margin:0">Body map</div>' +
+      '<div class="bm-step">' +
+        '<button data-act="bm-prev"' + (i === 0 ? ' disabled' : '') + ' aria-label="Earlier scan">\u2039</button>' +
+        '<span class="small muted" style="min-width:94px;text-align:center">' + C.prettyDate(s.date) + '</span>' +
+        '<button data-act="bm-next"' + (i === list.length - 1 ? ' disabled' : '') + ' aria-label="Later scan">\u203a</button>' +
+      '</div></div>' +
+    bodyMapCard(s, prev, bm);
+}
+
+function importCard() {
+  const n = db.scans.filter(x => x.source === 'boditrax-csv').length;
+  return '<div class="card">' +
+    '<div class="row between"><div><div class="sec-h" style="margin:0">Import from Boditrax</div>' +
+      '<div class="small muted">' + (n ? n + ' scan' + (n === 1 ? '' : 's') + ' imported so far'
+                                       : 'Export your account from the Boditrax app') + '</div></div>' +
+      '<button class="btn sm" data-act="import-csv">Choose file</button></div>' +
+    '<div class="tiny dim" style="margin-top:8px">Pick the full account export exactly as it downloads. ' +
+      'Nothing needs trimming, scans you already have are recognised, and the login records it contains ' +
+      'are discarded without being stored.</div>' +
+  '</div>';
+}
 
 function plateauCard() {
   const p = C.plateauCheck();
@@ -169,6 +205,8 @@ export default {
     return '<div class="stack">' +
       plateauCard() +
       latestCard() +
+      bodyMapSection() +
+      importCard() +
       compositionChart() +
       db.goals.filter(g => g.status === 'active').map(goalCard).join('') +
       historyList() +
@@ -176,6 +214,21 @@ export default {
   },
   act(name, node, rerender) {
     switch (name) {
+      case 'import-csv': pickCsv(rerender); break;
+      case 'bm-metric': bm.metric = node.getAttribute('data-v'); bm.sel = null; rerender(); break;
+      case 'bm-mode': bm.mode = node.getAttribute('data-v'); rerender(); break;
+      case 'bm-pick': {
+        const id = node.getAttribute('data-id');
+        bm.sel = bm.sel === id ? null : id; rerender(); break;
+      }
+      case 'bm-prev': case 'bm-next': {
+        const list = mapped();
+        let i = list.findIndex(x => x.scanId === bm.scanId);
+        if (i < 0) i = list.length - 1;
+        i += name === 'bm-prev' ? -1 : 1;
+        if (i >= 0 && i < list.length) { bm.scanId = list[i].scanId; bm.sel = null; rerender(); }
+        break;
+      }
       case 'new-scan': scanForm(null, rerender); break;
       case 'edit-scan': scanForm(node.getAttribute('data-date'), rerender); break;
       case 'edit-goal': goalForm(node.getAttribute('data-id'), rerender); break;
@@ -231,8 +284,8 @@ function scanForm(existingDate, rerender) {
         if (del) del.addEventListener('click', () => {
           closeSheet();
           confirmSheet('Delete scan', 'This removes the scan from ' + C.longDate(s.date) + '.', 'Delete', () => {
-            db.scans = db.scans.filter(x => x.date !== s.date);
-            save(); rerender();
+            deleteScan(s.scanId || s.date + 'T00:00:00');
+            rerender();
           });
         });
       } });
@@ -267,4 +320,91 @@ function goalForm(id, rerender) {
           save(); closeSheet(); rerender(); toast('Goal updated');
         });
       } });
+}
+
+
+// ---- Boditrax import -------------------------------------------------------
+
+function pickCsv(rerender) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.csv,text/csv,text/plain';
+  inp.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.appendChild(inp);
+  inp.addEventListener('change', () => {
+    const file = inp.files && inp.files[0];
+    if (!file) { inp.remove(); return; }
+    const fr = new FileReader();
+    fr.onerror = () => { inp.remove(); toast('That file could not be read'); };
+    fr.onload = () => {
+      inp.remove();
+      let res;
+      try { res = parseBoditraxCsv(String(fr.result)); }
+      catch (e) { console.error(e); toast('That does not look like a Boditrax export'); return; }
+      if (!res.scans.length && !res.rejected.length) {
+        toast('No scans found in that file'); return;
+      }
+      previewSheet(res, rerender);
+    };
+    fr.readAsText(file);
+  });
+  inp.click();
+}
+
+function previewSheet(res, rerender) {
+  const known = new Set(db.scans.map(x => x.scanId));
+  const dropped = new Set(db.dismissedScans || []);
+  const fresh = res.scans.filter(x => !known.has(x.scanId) && !dropped.has(x.scanId));
+  const again = res.scans.filter(x => known.has(x.scanId));
+
+  const list = fresh.length
+    ? '<div class="list" style="margin-top:10px">' + fresh.map(x =>
+        '<div class="item"><div class="grow"><div class="t">' + C.longDate(x.date) + '</div>' +
+        '<div class="s">' + [x.weightKg != null ? n(x.weightKg, 1) + ' kg' : null,
+                             x.fatMassKg != null ? n(x.fatMassKg, 1) + ' kg fat' : null,
+                             x.muscleMassKg != null ? n(x.muscleMassKg, 1) + ' kg muscle' : null]
+          .filter(Boolean).join(' \u00b7 ') +
+        (C.isPrePlan(x) ? ' \u00b7 before the program' : '') + '</div></div></div>').join('') + '</div>'
+    : '<div class="tiny dim" style="margin-top:10px">Nothing new in this file \u2014 every scan in it is ' +
+      'already stored. Importing it again changes nothing.</div>';
+
+  const bad = res.rejected.length
+    ? '<div class="tiny" style="margin-top:10px;color:var(--bad)">Skipped: ' +
+      res.rejected.map(r => C.prettyDate(r.date) + ' (' + esc(r.reason) + ')').join('; ') + '</div>'
+    : '';
+
+  sheet('Import scans',
+    '<div class="small">' + res.scans.length + ' scan' + (res.scans.length === 1 ? '' : 's') +
+      ' in the file \u00b7 ' + again.length + ' already known \u00b7 <b>' + fresh.length + ' new</b></div>' +
+    list + bad +
+    (fresh.length ? '<button class="btn primary block" style="margin-top:16px" id="imp-go">' +
+        'Import ' + fresh.length + ' scan' + (fresh.length === 1 ? '' : 's') + '</button>' : '') +
+    '<button class="btn block ghost" style="margin-top:8px" id="imp-no">Close</button>',
+    { onMount(node) {
+        const no = node.querySelector('#imp-no');
+        if (no) no.addEventListener('click', closeSheet);
+        const go = node.querySelector('#imp-go');
+        if (!go) return;
+        go.addEventListener('click', () => {
+          const out = upsertScans(res.scans);
+          const p = res.profile || {};
+          if (p.heightCm) db.profile.heightCm = p.heightCm;
+          if (p.sex) db.profile.sex = p.sex;
+          if (p.dob) {
+            db.profile.dob = p.dob;
+            db.profile.age = ageFrom(p.dob);        // keep Mifflin honest without maintenance
+          }
+          save();
+          closeSheet(); rerender();
+          toast(out.added.length + ' scan' + (out.added.length === 1 ? '' : 's') +
+                ' imported \u2014 targets and projections updated');
+        });
+      } });
+}
+
+function ageFrom(dob) {
+  const t = C.today();
+  let a = +t.slice(0, 4) - +dob.slice(0, 4);
+  if (t.slice(5) < dob.slice(5)) a--;
+  return a;
 }
