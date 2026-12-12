@@ -51,6 +51,66 @@ function importCard() {
   '</div>';
 }
 
+// Numbers the scan carries that are not part of the readout above: BMI, which
+// is derived rather than read, and the four indices Boditrax reports without a
+// unit. They are grouped apart because none of them drives a target -- they are
+// context, not evidence, and mixing them into the main list would imply they do.
+// `want` says which direction is the welcome one -- 'up', 'down', or 'none' for a
+// number that is neither good nor bad to move. The colour follows from the sign.
+function alsoRow(label, value, dp, unit, delta, want, note) {
+  if (value == null) return '';
+  // hide a delta that would print as zero, rather than one that is near zero:
+  // the old threshold let 0.0499 through and it rendered as "+0.0".
+  const show = delta != null && Math.round(delta * (dp === 0 ? 1 : 10)) !== 0;
+  const cls = want === 'none' ? 'flat'
+    : (delta > 0) === (want === 'up') ? 'down' : 'up';
+  return '<div class="row between" style="margin-bottom:7px">' +
+    '<span class="small muted">' + label + '</span>' +
+    '<span><span class="num">' + n(value, dp) + '</span>' +
+    (unit ? ' <span class="tiny dim">' + unit + '</span>' : '') +
+    (show ? ' <span class="delta ' + cls + '">' + signed(delta, dp) + '</span>' : '') +
+    '</span></div>' +
+    (note ? '<div class="tiny dim" style="margin:-3px 0 8px">' + note + '</div>' : '');
+}
+
+function alsoMeasured(s, prev) {
+  const bmiNow = C.bmiOf(s.weightKg), bmiPrev = prev ? C.bmiOf(prev.weightKg) : null;
+  // a hand-entered scan has no fat-free mass field, so fall back to the subtraction
+  const ffm = x => x == null ? null
+    : x.leanMassKg != null ? x.leanMassKg
+    : x.weightKg != null && x.fatMassKg != null ? Math.round((x.weightKg - x.fatMassKg) * 10) / 10
+    : null;
+  const leanNow = ffm(s), leanPrev = ffm(prev);
+  const sc = s.scores || {}, pc = (prev && prev.scores) || {};
+  const pa = s.phaseAngle || {}, limbs = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg']
+    .map(k => pa[k]).filter(v => v != null);
+  const paAvg = limbs.length ? limbs.reduce((a, b) => a + b, 0) / limbs.length : null;
+  const pp = (prev && prev.phaseAngle) || {};
+  const pLimbs = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].map(k => pp[k]).filter(v => v != null);
+  const paPrev = pLimbs.length ? pLimbs.reduce((a, b) => a + b, 0) / pLimbs.length : null;
+
+  const rows =
+    alsoRow('BMI', bmiNow, 1, '', bmiPrev != null && bmiNow != null ? bmiNow - bmiPrev : null, 'none',
+            'Weight over height squared. It cannot tell muscle from fat, so it is here for reference only.') +
+    alsoRow('Fat-free mass', leanNow, 1, 'kg',
+            leanPrev != null && leanNow != null ? leanNow - leanPrev : null, 'up',
+            'Everything that is not fat. The long goal is worked out from this.') +
+    alsoRow('Boditrax score', sc.boditrax, 0, '',
+            pc.boditrax != null && sc.boditrax != null ? sc.boditrax - pc.boditrax : null, 'up') +
+    alsoRow('Leg muscle score', sc.legMuscle, 0, '',
+            pc.legMuscle != null && sc.legMuscle != null ? sc.legMuscle - pc.legMuscle : null, 'up') +
+    alsoRow('Phase angle', paAvg, 1, '\u00b0',
+            paPrev != null && paAvg != null ? paAvg - paPrev : null, 'up',
+            limbs.length === 4
+              ? 'Arms ' + n(pa.leftArm, 1) + '/' + n(pa.rightArm, 1) +
+                ', legs ' + n(pa.leftLeg, 1) + '/' + n(pa.rightLeg, 1) +
+                ' (left/right). Higher reads as better-hydrated, denser cells.'
+              : '');
+
+  if (!rows) return '';
+  return '<div class="hr"></div><div class="small muted" style="margin-bottom:8px">Also measured</div>' + rows;
+}
+
 function plateauCard() {
   const p = C.plateauCheck();
   if (!p) return '';
@@ -90,6 +150,7 @@ function latestCard() {
         (d != null && Math.abs(d) > 0.049 ? ' <span class="delta ' + (good ? 'down' : 'up') + '">' +
           signed(d, f[3] === 1 ? 0 : 1) + '</span>' : '') + '</span></div>';
     }).join('') +
+    alsoMeasured(s, prev) +
     (since && (since.fat != null || since.muscle != null)
       ? '<div class="hr"></div><div class="small">Since ' + C.prettyDate(since.from) + ': ' +
         (since.fat != null ? '<b class="num">' + signed(since.fat, 1) + ' kg</b> fat' : '') +

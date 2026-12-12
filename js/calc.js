@@ -131,7 +131,14 @@ export function estimatedBodyFat() {
   return 1.20 * bmi + 0.23 * p.age - 10.8 * sex - 5.4;
 }
 
-export const bmi = () => currentWeight() / Math.pow(db.profile.heightCm / 100, 2);
+// BMI is weight over height squared and nothing else, so it is always derived
+// rather than read from a scan: a stored copy could disagree with the weight it
+// sits beside. Boditrax exports it; the parser keeps that value only as a
+// cross-check on height. BMI is never used for a goal -- see docs/DECISIONS.md.
+export const bmiOf = kg =>
+  kg != null && db.profile.heightCm ? kg / Math.pow(db.profile.heightCm / 100, 2) : null;
+
+export const bmi = () => bmiOf(currentWeight());
 
 export function goalWeightFromBodyFat(pct) {
   return leanMass() / (1 - pct / 100);

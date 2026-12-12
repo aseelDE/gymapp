@@ -136,6 +136,15 @@ A `+ New scan` button still opens a form whose fields are in **Boditrax readout
 order**, for a scan taken elsewhere or when an export fails:
 date · weight · body fat % · fat mass · muscle mass · total body water % ·
 visceral fat · BMR · metabolic age · bone mass. Every field is optional.
+BMI is deliberately absent from the form: it is computed from the weight you
+enter and the stored height, so there is nothing to type.
+
+**Also measured.** Under a rule at the foot of the latest-scan card sit the
+figures the scan carries that no target depends on: BMI, fat-free mass, the
+Boditrax score, the leg-muscle score, and phase angle (the four-limb average,
+with the per-limb values beneath it). They are grouped apart so the separation
+between what the app acts on and what it merely reports stays visible. BMI's
+delta is grey; the rest colour by whether the move is the welcome one.
 
 ### Body map
 

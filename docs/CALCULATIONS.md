@@ -112,6 +112,20 @@ BF%   = 1.20·BMI + 0.23·age − 10.8·(sex: male 1, female 0) − 5.4
 lean  = 97 × 0.750 = 72.8 kg
 ```
 
+### BMI shown beside a scan
+
+The same formula, but applied to that scan's weight rather than today's:
+
+```
+bmiOf(kg) = kg ÷ (heightCm/100)²       = 94.0 ÷ 1.82² = 28.4
+```
+
+It is derived every time it is displayed and never read back from the scan,
+so it can never disagree with the weight printed beside it. The export's own
+`BodyMassIndex` is parsed only as a cross-check that the stored height is
+right — all five scans agreed with 182 cm. BMI drives nothing: no target, no
+projection, no goal.
+
 ### Goal weight from a body-fat target
 
 This is the answer to "what is my perfect weight" — it uses lean mass, not

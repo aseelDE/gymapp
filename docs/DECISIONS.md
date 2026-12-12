@@ -324,3 +324,19 @@ segmental.
 Fat up was drawn red and fat down blue. That is the app passing judgement, it
 breaks on the Muscle tab where the meaning inverts, and it conflicts with the
 tone rule that a number is information. The sign carries the direction.
+
+**D45 — Every number the scan carries is shown, in two groups.**
+The readout listed nine figures and silently dropped the rest, so BMI, fat-free
+mass, the two Boditrax indices and phase angle were stored but invisible. They
+are now in an **Also measured** group under a rule, kept apart from the main
+list because none of them drives a target: they are context, not evidence.
+Mixing them in would imply the app acts on them.
+
+**D46 — BMI is derived at display, never read from the scan.**
+Boditrax exports BodyMassIndex and the parser keeps it, but the app computes
+BMI from that scan's weight and the stored height instead. A stored copy can
+disagree with the weight printed beside it; a derived one cannot. It also means
+a hand-entered scan gets a BMI without another field to fill. The parsed value
+survives only as the height cross-check described in CALCULATIONS §13.
+BMI is shown with a neutral delta and no colour: it is not a goal (see D8).
+
