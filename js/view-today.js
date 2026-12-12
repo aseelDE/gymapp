@@ -12,9 +12,9 @@ function readout() {
   if (!s || s.fatMassKg == null) return scaleReadout();
 
   const since = C.sinceFirstScan();
-  const lg = C.longGoal();
-  const goalPct = lg && lg.targetBodyFatPct;
-  const goalKg = lg ? C.goalTargetWeight(lg) : null;
+  const g = C.heroGoal();                      // mid or long, chosen in Settings
+  const goalPct = C.goalFatPct(g);
+  const goalKg = g ? C.goalTargetWeight(g) : null;
   const due = C.scanDue();
   const bf = s.bodyFatPct;
 
@@ -29,8 +29,10 @@ function readout() {
     '<div class="row between" style="margin-top:6px">' +
       '<span class="label"><span class="num">' + n(bf, 1) + '%</span> fat</span>' +
       (goalPct != null
-        ? '<span class="label">goal ' + n(goalPct, 0) + '%' +
-          (goalKg ? ' \u00b7 <span class="num">' + n(goalKg, 1) + '</span> kg' : '') + '</span>'
+        ? '<span class="label">goal <span class="num">' + n(goalPct, 1) + '%</span>' +
+          (goalKg ? ' \u00b7 <span class="num">' + n(goalKg, 1) + '</span> kg' : '') +
+          (g && g.targetDate ? ' by ' + C.prettyDate(g.targetDate).replace(/^\w{3} /, '') : '') +
+          '</span>'
         : '') +
     '</div>';
 

@@ -343,6 +343,29 @@ export function goalTargetWeight(goal) {
   return null;
 }
 
+// The strip marks one goal. A long goal is already a body-fat percentage; a mid
+// goal is a weight, so its percentage is the fat left at that weight once lean
+// mass is subtracted -- 92 kg against 67.3 kg of lean is 26.8% fat. That moves
+// as lean mass does, which is correct: the same scale weight is a different
+// body depending on what it is made of.
+export function goalFatPct(goal) {
+  if (!goal) return null;
+  if (goal.targetBodyFatPct != null) return goal.targetBodyFatPct;
+  const w = goal.targetWeightKg;
+  if (w == null || !w) return null;
+  const lean = leanMass();
+  if (lean == null || lean >= w) return null;
+  return (w - lean) / w * 100;
+}
+
+// Which goal the Today strip marks. Settings chooses; an inactive or missing
+// choice falls back to the other one rather than leaving the strip unmarked.
+export function heroGoal() {
+  const want = (db.prefs && db.prefs.heroGoal) || 'mid';
+  return (want === 'long' ? longGoal() : midGoal()) ||
+         (want === 'long' ? midGoal() : longGoal());
+}
+
 export const midGoal = () => db.goals.find(g => g.kind === 'mid' && g.status === 'active') || null;
 export const longGoal = () => db.goals.find(g => g.kind === 'long' && g.status === 'active') || null;
 

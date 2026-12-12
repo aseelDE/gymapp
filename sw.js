@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION on EVERY change to any app file, or the installed
 // home-screen app keeps serving the old one. See CLAUDE.md.
-const CACHE_VERSION = 'gymapp-v12';
+const CACHE_VERSION = 'gymapp-v14';
 
 const ASSETS = [
   './',

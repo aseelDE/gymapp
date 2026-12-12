@@ -71,6 +71,27 @@ function targetsCard() {
       'Floor is ' + n(t.floor, 0) + ' kcal.</div>');
 }
 
+function todayCard() {
+  const want = (db.prefs && db.prefs.heroGoal) || 'mid';
+  const g = C.heroGoal();
+  const pct = C.goalFatPct(g), kg = g ? C.goalTargetWeight(g) : null;
+  const mid = C.midGoal(), lng = C.longGoal();
+  const name = o => o === 'mid'
+    ? (mid && mid.targetWeightKg ? n(mid.targetWeightKg, 0) + ' kg' + (mid.targetDate ? ' by ' + C.prettyDate(mid.targetDate).replace(/^\w{3} /, '') : '') : 'mid goal')
+    : (lng && lng.targetBodyFatPct != null ? n(lng.targetBodyFatPct, 0) + '% body fat' : 'long goal');
+  return card('Today screen',
+    sel('Goal marked on the strip', 'u.heroGoal', want, [
+      ['mid', 'Mid \u2014 ' + name('mid')],
+      ['long', 'Long \u2014 ' + name('long')]
+    ]) +
+    '<div class="tiny dim" style="margin-top:8px">' +
+      (pct != null
+        ? 'The notch sits at <span class="num">' + n(pct, 1) + '%</span> fat' +
+          (kg ? ', which is what <span class="num">' + n(kg, 1) + '</span> kg means at your current lean mass' : '') + '. '
+        : '') +
+      'A mid goal is a weight, so its percentage moves as you build muscle. Edit either goal on the Body tab.</div>');
+}
+
 function foodsCard() {
   const foods = db.foods.slice().sort((a, b) => a.name < b.name ? -1 : 1);
   return card('Food library',
@@ -130,19 +151,23 @@ export default {
   sub: () => '',
   html() {
     return '<div class="stack">' + profileCard() + scheduleCard() + membershipCard() +
-      targetsCard() + foodsCard() + dataCard() + aboutCard() + '</div>';
+      targetsCard() + todayCard() + foodsCard() + dataCard() + aboutCard() + '</div>';
   },
   mount(root) {
     root.addEventListener('change', e => {
       const t = e.target;
       if (t.dataset.k) {
         const [grp, prop] = t.dataset.k.split('.');
-        const target = grp === 'p' ? db.profile : grp === 'm' ? db.membership : null;
+        const target = grp === 'p' ? db.profile : grp === 'm' ? db.membership
+                     : grp === 'u' ? db.prefs : null;
         if (!target) return;
         let v = t.value;
         if (t.type === 'number' || prop === 'activityMultiplier') v = v === '' ? null : +v;
         target[prop] = v;
         save();
+        // mount() has no render handle, so ask the shell to redraw: the
+        // explanatory line below the selector is computed from the choice
+        if (grp === 'u') document.dispatchEvent(new CustomEvent('gymapp:render'));
       } else if (t.dataset.t) {
         db.targets[t.dataset.t].value = +t.value;
         save();

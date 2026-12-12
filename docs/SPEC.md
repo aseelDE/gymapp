@@ -17,7 +17,7 @@ Top to bottom:
 1. **Header** — "Mon 14 Dec", gear icon. Collapsing large title.
 2. **Hero** — **fat mass** from the latest scan: `26.7 kg`, under it the change
    in fat and muscle since the first scan, then a composition strip showing fat
-   as a share of bodyweight with a notch at the 15% goal, then scale weight,
+   as a share of bodyweight with a notch at the goal, then scale weight,
    muscle mass and visceral rating, then a scan-due badge. Before the first
    scan it falls back to scale weight and says plainly that fat and muscle are
    unknown. Superseded the goal countdown and its arc — see D5 and D48.
@@ -290,3 +290,17 @@ Wherever a projection appears, the rate behind it is named: *"your measured
 rate: 0.62 kg/week, from 5 scans"* or *"estimated rate: 0.70 kg/week — 2 more
 scans until this is measured."* Projections carry a confidence band once there
 are four or more scans.
+
+### Which goal the strip marks
+
+**Settings › Today screen › Goal marked on the strip**, mid or long, default
+mid. The notch always sits at a body-fat percentage, since that is what the
+strip measures:
+
+- the **long** goal is already a percentage — `goal 15.0% · 79.2 kg`
+- the **mid** goal is a weight, so its percentage is the fat left at that
+  weight once lean mass is subtracted — `goal 26.8% · 92.0 kg by 22 Feb`
+
+A mid goal's percentage therefore moves as lean mass does, which is correct:
+92 kg is a different body depending on what it is made of. Both goals are
+edited on the Body tab; Settings only chooses which one is marked.

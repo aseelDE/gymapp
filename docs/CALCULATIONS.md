@@ -591,3 +591,20 @@ intracellular + extracellular = waterMassKg   ± 0.15 kg
 30 ≤ weightKg ≤ 300
 800 ≤ bmr ≤ 5000        catches a kJ value left unconverted
 ```
+
+## 15. The goal percentage on the Today strip
+
+The strip reads in percent of bodyweight, so a weight goal has to be converted
+before it can be marked:
+
+```
+goalFatPct(long) = targetBodyFatPct                    = 15.0 %
+goalFatPct(mid)  = (targetKg − leanMass) ÷ targetKg × 100
+                 = (92 − 67.3) ÷ 92 × 100            = 26.8 %
+```
+
+It uses current lean mass, so the mark moves as lean mass does. Building 2 kg
+of muscle lowers the fat allowed at 92 kg from 24.7 kg to 22.7 kg, and the
+notch slides left: the same scale weight is a harder target on a leaner body.
+Returns null if lean mass already exceeds the target weight, in which case the
+notch is not drawn rather than drawn at zero.

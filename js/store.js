@@ -1,6 +1,6 @@
 // Storage. Nothing else in the app touches localStorage directly.
 const KEY = 'gymapp.v1';
-const SCHEMA = 2;
+const SCHEMA = 3;
 
 const FOODS = [
   ['Chicken breast',      'g',     1.65,  0.310],
@@ -99,7 +99,7 @@ function seed() {
       name: e[0], group: e[1], kind: e[2], repRange: e[3],
       incrementKg: e[2] === 'lower' ? 5 : 2.5, lastMachine: '', best: null
     })),
-    prefs: { missedLabel: 'Missed', theme: 'dark' }
+    prefs: { missedLabel: 'Missed', theme: 'dark', heroGoal: 'mid' }
   };
 }
 
@@ -122,6 +122,11 @@ MIGRATIONS[1] = doc => {
       s.leanMassKg = Math.round((s.weightKg - s.fatMassKg) * 10) / 10;
     }
   }
+};
+
+MIGRATIONS[2] = doc => {
+  doc.prefs = doc.prefs || {};
+  if (!doc.prefs.heroGoal) doc.prefs.heroGoal = 'mid';
 };
 
 function migrate(doc) {

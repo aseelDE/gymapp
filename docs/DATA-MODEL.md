@@ -11,7 +11,7 @@ localStorage key:  gymapp.v1
 
 ```jsonc
 {
-  "schema": 1,
+  "schema": 3,
   "meta": {
     "createdAt": "2026-12-11",
     "lastBackupAt": null,
@@ -185,7 +185,8 @@ localStorage key:  gymapp.v1
 
   "prefs": {
     "missedLabel": "Missed",
-    "theme": "dark"
+    "theme": "dark",
+    "heroGoal": "mid"
   }
 }
 ```

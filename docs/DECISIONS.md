@@ -419,3 +419,18 @@ Settings › About also gained **Reinstall the latest version**: delete every
 cache, unregister every worker, reload. Only the app's own files live there, so
 it cannot touch the data. Kept despite the automatic path working, because a
 cache bug by definition prevents its own fix from arriving.
+
+**D52 — The Today strip marks the mid goal by default, switchable in Settings.**
+D48 shipped the strip marked against the long goal, 15% body fat. That is the
+destination, not the thing being worked on: at 28.4% it sits almost the width
+of the strip away, and nothing within the next ten weeks moves it visibly. The
+mid goal is the one with a date on it.
+
+**Settings › Today screen** chooses which is marked, stored as
+`prefs.heroGoal` (schema 3). Default mid. An absent or completed choice falls
+back to the other goal rather than leaving the strip unmarked.
+
+The mid goal had to be converted to a percentage to be markable at all, which
+turned out to be worth showing: 92 kg is 26.8% fat only at the current 67.3 kg
+of lean mass, and that number tightens as he builds muscle. The weight target
+alone hides this; the strip makes it visible.

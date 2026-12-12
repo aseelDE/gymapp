@@ -92,6 +92,9 @@ export function render() {
   syncHeader();
 }
 
+// a view that has no render handle of its own can ask for a redraw
+document.addEventListener('gymapp:render', () => render());
+
 document.addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]');
   if (tab) { go(tab.getAttribute('data-tab')); return; }
