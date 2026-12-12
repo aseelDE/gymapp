@@ -105,7 +105,9 @@ function aboutCard() {
   return card('About',
     '<div class="small muted">GymApp · built for one person, one phone.</div>' +
     '<div class="tiny dim" style="margin-top:6px">' + sessions + ' sessions · ' + scans + ' scans · ' +
-      db.attendance.length + ' logged days · schema v' + db.schema + '</div>');
+      db.attendance.length + ' logged days · schema v' + db.schema + '</div>' +
+    '<div class="tiny dim" style="margin-top:4px">Build ' + (window.__build || '\u2014') +
+      ' · updates install themselves when the app returns to the foreground.</div>');
 }
 
 const card = (title, body) =>

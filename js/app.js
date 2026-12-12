@@ -148,6 +148,46 @@ addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 C.rebuildBests();
 render();
 
+// ---- updates ---------------------------------------------------------------
+// The service worker caches first, so a new version installs in the background
+// but the page keeps running the modules it already loaded. On a desktop that
+// resolves at the next reload; on an iPhone the home-screen app is resumed from
+// memory rather than relaunched, so it could sit on an old build indefinitely.
+// Two fixes: look for a new version every time the app comes back to the
+// foreground, and reload once when one takes over. Data lives in localStorage,
+// so a reload costs nothing -- except an open sheet, which we wait out.
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  const hadController = !!navigator.serviceWorker.controller;
+  let pending = false, reloading = false;
+
+  const applyUpdate = () => {
+    if (!pending || reloading) return;
+    if (document.querySelector('.sheet')) return;   // mid-entry: try again later
+    reloading = true;
+    location.reload();
+  };
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;    // first ever registration replaces nothing
+    pending = true;
+    applyUpdate();
+  });
+
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        applyUpdate();
+        reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  });
+
+  // which build is actually running, for the About card
+  if (window.caches) {
+    caches.keys().then(keys => {
+      const v = keys.find(k => k.startsWith('gymapp-'));
+      if (v) window.__build = v.replace('gymapp-', '');
+    }).catch(() => {});
+  }
 }

@@ -340,3 +340,20 @@ a hand-entered scan gets a BMI without another field to fill. The parsed value
 survives only as the height cross-check described in CALCULATIONS §13.
 BMI is shown with a neutral delta and no colour: it is not a goal (see D8).
 
+**D47 — The app updates itself; the build is visible in Settings.**
+Bumping CACHE_VERSION installs a new version but does not make the running
+page use it: the modules already loaded stay loaded. On a desktop the next
+reload fixes that. An iPhone home-screen app is resumed from memory rather
+than relaunched, so it can sit on an old build for days — which is exactly
+what happened after the Boditrax release: the code was live on Pages and the
+phone kept showing the previous screen.
+
+So the app now checks for a new version every time it returns to the
+foreground, and reloads once when one takes over. The reload is deferred while
+a sheet is open, so it can never interrupt an entry. Data lives in
+localStorage, so a reload costs nothing.
+
+The About card names the running build (`Build v9`). Rejected: an update
+banner with a “reload now” button. For a single-user app with nothing unsaved
+it is a prompt whose only sensible answer is yes.
+

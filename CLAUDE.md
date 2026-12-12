@@ -29,7 +29,10 @@ iPhone as a home-screen web app. No backend, no accounts, no sync.
 4. **Bump `CACHE_VERSION` in `sw.js` on every change to any app file.** If you
    forget, the installed iPhone app keeps serving the old cached version and
    the user will think the change failed. This is the single easiest way to
-   break this project.
+   break this project. The app checks for a new build whenever it returns to
+   the foreground and reloads itself once the new one takes over, so a bump
+   does reach the phone — and Settings › About names the running build, which
+   is the quickest way to tell a failed change from a stale cache.
 5. **The user's data never leaves the device.** localStorage only. Export and
    import of JSON is a required feature, not optional — iOS can clear storage
    and deleting the home-screen icon destroys it.
