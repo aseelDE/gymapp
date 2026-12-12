@@ -129,11 +129,11 @@ export default {
       (rest
         ? (db.attendance.find(a => a.date === date)
             ? actions(date)
-            : '<div class="card flat"><div class="row between"><div>' +
+            : '<div class="card flat">' +
               '<div style="font-size:17px;font-weight:600">Rest day</div>' +
-              '<div class="small muted" style="margin-top:2px">Muscle is built on these.</div></div>' +
-              '<button class="btn sm ghost" data-act="went">Log a session anyway</button>' +
-              '</div></div>')
+              '<div class="small muted" style="margin-top:2px">Muscle is built on these.</div>' +
+              '<button class="btn sm ghost block" style="margin-top:12px" data-act="went">' +
+              'Log a session anyway</button></div>')
         : actions(date) + nextUp()) +
       tiles() +
       cards() +

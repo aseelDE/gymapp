@@ -33,7 +33,7 @@
 
   --pad: 16px;
   --gap: 10px;
-  --tabh: 58px;
+  --tabh: 56px;
 
   --ease: cubic-bezier(.22,1,.36,1);
   --t-fast: 140ms; --t-base: 240ms; --t-sheet: 380ms;
@@ -52,7 +52,15 @@ html, body {
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
 }
-body { padding-bottom: calc(var(--tabh) + var(--sab) + 26px); }
+/* A short page used to let the tab bar settle at the bottom of the document
+   rather than the bottom of the screen — it visibly jumped up on Workout.
+   The page is now never shorter than the viewport, and the bar hangs from a
+   dock pinned to bottom:0 rather than offsetting itself. */
+body {
+  padding-bottom: calc(var(--tabh) + var(--sab) + 26px);
+  min-height: 100vh;
+  min-height: 100svh;
+}
 
 button, input, select, textarea {
   font: inherit; color: inherit;
@@ -247,10 +255,17 @@ main { padding: 14px var(--pad) 28px; }
 
 /* ---------- tabs ---------- */
 
+/* the dock is pinned to the screen; the island simply sits in it */
+.tabdock {
+  position: fixed; z-index: 50;
+  left: 0; right: 0; bottom: 0;
+  padding: 0 12px calc(var(--sab) + 10px);
+  pointer-events: none;
+}
+
 /* an island: detached from the edges, floating over the content */
 .tabs {
-  position: fixed; z-index: 50;
-  left: 12px; right: 12px; bottom: calc(var(--sab) + 10px);
+  position: relative; pointer-events: auto;
   height: var(--tabh);
   display: grid; grid-template-columns: repeat(5, 1fr);
   background: color-mix(in srgb, var(--g-800) 76%, transparent);
@@ -263,12 +278,12 @@ main { padding: 14px var(--pad) 28px; }
 
 .tab {
   position: relative; z-index: 1;
-  display: grid; place-items: center; gap: 3px;
-  color: var(--dim); font-size: 10.5px; letter-spacing: .01em;
+  display: grid; place-items: center; gap: 0;
+  color: var(--dim); font-size: 10px; letter-spacing: .01em; line-height: 1.25;
   transition: color var(--t-base) var(--ease);
 }
-.tab svg { width: 23px; height: 23px; display: block; }
-.tab .ico { position: relative; width: 23px; height: 23px; }
+.tab svg { width: 21px; height: 21px; display: block; }
+.tab .ico { position: relative; width: 21px; height: 21px; }
 .tab .ico .out, .tab .ico .fill {
   position: absolute; inset: 0;
   transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease);
@@ -282,8 +297,8 @@ main { padding: 14px var(--pad) 28px; }
 
 /* the pill slides between tabs instead of reappearing under the new one */
 .tabs .pill {
-  position: absolute; left: 0; top: 5px; bottom: 5px; z-index: 0;
-  border-radius: 17px;
+  position: absolute; left: 0; top: 7px; bottom: 7px; z-index: 0;
+  border-radius: 15px;
   background: rgba(61,139,253,.16);
   border: 1px solid rgba(61,139,253,.30);
   transform-origin: center;
