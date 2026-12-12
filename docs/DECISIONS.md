@@ -399,3 +399,23 @@ above the fortnightly scan cadence, so scan-to-scan smoothing survives.
 *Rejected:* interpolating across the gap, which invents weights that were
 never measured; and widening α after a gap, which is the same lie told more
 slowly.
+
+**D51 — The service worker fetches past the HTTP cache, and Settings can
+reinstall the app.**
+D47 made the app reload itself when a new worker takes over, and it still
+showed the old screen. The reason was a layer below: GitHub Pages serves these
+files with `max-age=600`, and both `cache.addAll()` on install and the
+background revalidation in the fetch handler go through the HTTP cache by
+default. A new version could therefore install itself out of Safari's
+ten-minute-old copies and cache, faithfully, the build it was meant to
+replace. Reloading only restarted the loop.
+
+Both now use `new Request(url, { cache: 'reload' })`, which bypasses it. The
+worker script itself was never affected — browsers already fetch that from the
+network — which is why shipping this fix can break the loop on a device stuck
+inside it.
+
+Settings › About also gained **Reinstall the latest version**: delete every
+cache, unregister every worker, reload. Only the app's own files live there, so
+it cannot touch the data. Kept despite the automatic path working, because a
+cache bug by definition prevents its own fix from arriving.

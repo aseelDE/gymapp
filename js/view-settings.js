@@ -107,7 +107,11 @@ function aboutCard() {
     '<div class="tiny dim" style="margin-top:6px">' + sessions + ' sessions · ' + scans + ' scans · ' +
       db.attendance.length + ' logged days · schema v' + db.schema + '</div>' +
     '<div class="tiny dim" style="margin-top:4px">Build ' + (window.__build || '\u2014') +
-      ' · updates install themselves when the app returns to the foreground.</div>');
+      ' · updates install themselves when the app returns to the foreground.</div>' +
+    '<button class="btn sm ghost block" style="margin-top:12px" data-act="force-update">' +
+      'Reinstall the latest version</button>' +
+    '<div class="tiny dim" style="margin-top:6px">Throws away every cached file and fetches the app ' +
+      'again. Your data is stored separately and is not touched.</div>');
 }
 
 const card = (title, body) =>
@@ -147,6 +151,18 @@ export default {
   },
   act(name, node, rerender) {
     switch (name) {
+      // The escape hatch for a cache that will not let go: drop every cached
+      // file and the worker holding them, then reload from the network. Only
+      // the app's own files live in there -- the data is in localStorage.
+      case 'force-update':
+        toast('Fetching the latest version\u2026');
+        Promise.all([
+          window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : null,
+          navigator.serviceWorker
+            ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister())))
+            : null
+        ]).catch(() => {}).then(() => location.reload(true));
+        break;
       case 'toggle-day': {
         const d = +node.getAttribute('data-d');
         const set = new Set(db.schedule.gymDays);

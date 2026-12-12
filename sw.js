@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION on EVERY change to any app file, or the installed
 // home-screen app keeps serving the old one. See CLAUDE.md.
-const CACHE_VERSION = 'gymapp-v11';
+const CACHE_VERSION = 'gymapp-v12';
 
 const ASSETS = [
   './',
@@ -26,10 +26,14 @@ const ASSETS = [
   './icons/icon-512.png'
 ];
 
+// `cache: 'reload'` matters more than it looks. GitHub Pages serves these files
+// with max-age=600, and addAll() goes through the HTTP cache by default -- so a
+// new version could install itself out of Safari's ten-minute-old copies and
+// faithfully cache the build it was meant to replace. Reload bypasses it.
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE_VERSION)
-      .then(c => c.addAll(ASSETS))
+      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -49,7 +53,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
-      const fresh = fetch(req).then(res => {
+      // revalidate against the server, not against the HTTP cache, for the
+      // same reason as the install above
+      const fresh = fetch(new Request(req, { cache: 'reload' })).then(res => {
         if (res && res.ok) caches.open(CACHE_VERSION).then(c => c.put(req, res.clone()));
         return res;
       }).catch(() => hit || caches.match('./index.html'));
