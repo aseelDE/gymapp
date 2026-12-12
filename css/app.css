@@ -52,14 +52,18 @@ html, body {
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
 }
-/* A short page used to let the tab bar settle at the bottom of the document
-   rather than the bottom of the screen — it visibly jumped up on Workout.
-   The page is now never shorter than the viewport, and the bar hangs from a
-   dock pinned to bottom:0 rather than offsetting itself. */
+/* App shell. The tab bar moved between screens because iOS would not keep a
+   fixed element at the bottom of the viewport on a page with nothing to
+   scroll — it settled at the bottom of the content instead. So nothing in the
+   chrome is positioned any more: the body is exactly one screen tall, the
+   header and the tab dock are rows of a flex column, and only <main> scrolls.
+   A row of a flex column cannot drift. */
+html { height: 100%; }
 body {
-  padding-bottom: calc(var(--tabh) + var(--sab) + 26px);
-  min-height: 100vh;
-  min-height: 100svh;
+  height: 100%;
+  height: 100dvh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
 }
 
 button, input, select, textarea {
@@ -77,7 +81,7 @@ input, select, textarea { font-size: 16px; }   /* below 16 and iOS zooms on focu
 /* ---------- header ---------- */
 
 .hdr {
-  position: sticky; top: 0; z-index: 40;
+  position: relative; z-index: 40; flex: 0 0 auto;
   height: calc(var(--sat) + 74px);
   padding: 0 var(--pad);
   display: flex; align-items: flex-end; padding-bottom: 10px;
@@ -108,7 +112,12 @@ input, select, textarea { font-size: 16px; }   /* below 16 and iOS zooms on focu
   background: var(--g-800); border: 1px solid var(--hair); flex: none;
 }
 
-main { padding: 14px var(--pad) 28px; }
+main {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 14px var(--pad) 24px;
+}
 .stack > * + * { margin-top: var(--gap); }
 
 /* ---------- surfaces ---------- */
@@ -257,15 +266,13 @@ main { padding: 14px var(--pad) 28px; }
 
 /* the dock is pinned to the screen; the island simply sits in it */
 .tabdock {
-  position: fixed; z-index: 50;
-  left: 0; right: 0; bottom: 0;
-  padding: 0 12px calc(var(--sab) + 10px);
-  pointer-events: none;
+  flex: 0 0 auto; z-index: 50;
+  padding: 6px 12px calc(var(--sab) + 10px);
 }
 
 /* an island: detached from the edges, floating over the content */
 .tabs {
-  position: relative; pointer-events: auto;
+  position: relative;
   height: var(--tabh);
   display: grid; grid-template-columns: repeat(5, 1fr);
   background: color-mix(in srgb, var(--g-800) 76%, transparent);
@@ -278,7 +285,7 @@ main { padding: 14px var(--pad) 28px; }
 
 .tab {
   position: relative; z-index: 1;
-  display: grid; place-items: center; gap: 0;
+  display: grid; place-items: center; gap: 3px;
   color: var(--dim); font-size: 10px; letter-spacing: .01em; line-height: 1.25;
   transition: color var(--t-base) var(--ease);
 }
@@ -296,14 +303,16 @@ main { padding: 14px var(--pad) 28px; }
 .tab.on .lbl { font-weight: 600; }
 
 /* the pill slides between tabs instead of reappearing under the new one */
+/* The pill wraps the icon alone. Enclosing the label too left both of them
+   touching its edges, which is what made it look cramped. */
 .tabs .pill {
-  position: absolute; left: 0; top: 7px; bottom: 7px; z-index: 0;
-  border-radius: 15px;
+  position: absolute; left: 0; top: 0; z-index: 0;
+  border-radius: 13px;
   background: rgba(61,139,253,.16);
   border: 1px solid rgba(61,139,253,.30);
   transform-origin: center;
   transition: transform 420ms var(--ease), width 420ms var(--ease),
-              opacity var(--t-fast);
+              height 420ms var(--ease), opacity var(--t-fast);
   will-change: transform;
 }
 /* squash and stretch while it travels — the weight that makes it feel liquid */
@@ -342,7 +351,7 @@ main { padding: 14px var(--pad) 28px; }
 
 .toast {
   position: fixed; left: 50%; z-index: 80;
-  bottom: calc(var(--tabh) + var(--sab) + 24px);
+  bottom: calc(var(--tabh) + var(--sab) + 22px);
   transform: translate(-50%, 14px);
   display: flex; align-items: center; gap: 12px;
   padding: 11px 14px; border-radius: var(--r-pill);
@@ -402,7 +411,7 @@ table.data th { color: var(--slate); font-weight: 500; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
 .hr { height: 1px; background: var(--hair); margin: 14px 0; }
 .sticky-save {
-  position: sticky; bottom: calc(var(--tabh) + var(--sab) + 20px); z-index: 20;
+  position: sticky; bottom: 4px; z-index: 20;
   margin-top: 14px;
 }
 .delta { font-size: 12px; font-weight: 600; }

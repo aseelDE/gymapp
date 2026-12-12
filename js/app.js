@@ -24,7 +24,7 @@ export function go(view, ctx) {
   state.ctx = ctx || {};
   closeSheet();
   render();
-  window.scrollTo(0, 0);
+  $main().scrollTop = 0;
 }
 
 // The tab bar is built once and never re-rendered: replacing the nodes would
@@ -52,12 +52,15 @@ function movePill(target) {
   if (!pill) return;
   if (!target) { pill.style.opacity = '0'; return; }   // Settings owns no tab
   const bar = $tabs().getBoundingClientRect();
-  const r = target.getBoundingClientRect();
-  const left = r.left - bar.left + 5, width = r.width - 10;
+  const ico = (target.querySelector('.ico') || target).getBoundingClientRect();
+  const padX = 13, padY = 5;
+  const left = ico.left - bar.left - padX;
+  const top = ico.top - bar.top - padY;
   const travelling = pillAt !== null && Math.abs(pillAt - left) > 1;
   pill.style.opacity = '1';
-  pill.style.width = width + 'px';
-  pill.style.transform = 'translateX(' + left + 'px)';
+  pill.style.width = (ico.width + padX * 2) + 'px';
+  pill.style.height = (ico.height + padY * 2) + 'px';
+  pill.style.transform = 'translate(' + left + 'px,' + top + 'px)';
   if (travelling) {
     // squash and stretch: the pill leans into the direction it is moving
     pill.classList.add('travel');
@@ -84,6 +87,7 @@ export function render() {
   paintTabs();
   if (v.mount) v.mount($main());
   wireTips($main());
+  $main().addEventListener('scroll', onScroll, { passive: true });
   syncHeader();
 }
 
@@ -111,16 +115,16 @@ document.addEventListener('click', e => {
 let ticking = false;
 function syncHeader() {
   ticking = false;
-  const h = $hdr();
-  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  const h = $hdr(), m = $main();
+  const scrollable = m.scrollHeight - m.clientHeight;
   if (scrollable < 80) { h.classList.remove('stuck'); return; }
-  const y = window.scrollY;
+  const y = m.scrollTop;
   if (!h.classList.contains('stuck') && y > 28) h.classList.add('stuck');
   else if (h.classList.contains('stuck') && y < 10) h.classList.remove('stuck');
 }
-addEventListener('scroll', () => {
+function onScroll() {
   if (!ticking) { ticking = true; requestAnimationFrame(syncHeader); }
-}, { passive: true });
+}
 addEventListener('resize', () => { syncHeader(); pillAt = null; paintTabs(); }, { passive: true });
 
 addEventListener('pagehide', saveNow);
