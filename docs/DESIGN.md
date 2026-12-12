@@ -280,3 +280,21 @@ The silhouette is a gauge, not a picture. Hand-authored inline SVG in a
 
 Articulation is a midline and two knee creases only. Paired chest curves and a
 trapezius arc were both tried and both read as clothing — a V-neck and a hood.
+
+## The Today hero
+
+Fat mass, set in the 46px display size, with its change since the first scan
+beneath it. The 180° ticked dial that used to sit behind it is gone (D48) and
+`gauge()` has been removed from `js/charts.js`; recover it from git if a dial
+is ever genuinely the right form.
+
+**The composition strip** is a 10px rounded track. The fill is fat as a
+percentage of bodyweight, in a left-to-right `--signal` gradient; the notch is
+a 2px `--bone` rule at 50% opacity marking the body-fat goal, and it sits
+inside the fill while the goal is still ahead. Width animates over 620ms on
+the same curve as the body map's fills, and not at all under
+`prefers-reduced-motion`.
+
+The strip is deliberately not a gauge. A gauge claims a destination and a
+distance travelled; this claims only a proportion, which is what a single scan
+can actually support.

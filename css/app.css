@@ -154,7 +154,21 @@ main {
     linear-gradient(180deg, var(--g-800), var(--g-850));
   padding: 18px 16px 14px;
 }
-.readout .gauge { display: block; margin: 0 auto; }
+/* the composition strip: a share of bodyweight, not progress to a date */
+.strip {
+  position: relative; height: 10px; border-radius: 5px;
+  background: var(--g-700); overflow: hidden;
+}
+.strip-fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: 5px;
+  background: linear-gradient(90deg, rgba(61,139,253,.75), var(--signal));
+  transition: width 620ms cubic-bezier(.22,.61,.36,1);
+}
+.strip-mark {
+  position: absolute; top: -2px; bottom: -2px; width: 2px;
+  background: var(--bone); border-radius: 1px; opacity: .5;
+}
+@media (prefers-reduced-motion: reduce) { .strip-fill { transition: none; } }
 .readout .big {
   font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: -.025em;
 }

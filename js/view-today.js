@@ -1,41 +1,72 @@
 import { db, setAttendance, save, REASONS } from './store.js';
 import * as C from './calc.js';
-import { num, n, kg, esc, ICON, sheet, closeSheet, toast } from './ui.js';
-import { gauge } from './charts.js';
+import { num, n, kg, signed, esc, ICON, sheet, closeSheet, toast } from './ui.js';
 import { TEMPLATES } from './store.js';
 
-function goalStartWeight(goal) {
-  return C.trendAt(goal.startDate) || db.profile.startWeightKg;
-}
-
+// The headline is fat mass, not the scale. Across the five imported scans the
+// scale moved -0.9 kg while fat fell 4.4 kg and muscle rose 3.5 kg: a scale
+// number as the hero would have reported almost nothing happening during the
+// only period where everything happened. See docs/DECISIONS.md D48.
 function readout() {
-  const goal = C.midGoal();
-  if (!goal) return '';
-  const target = C.goalTargetWeight(goal);
-  const start = goalStartWeight(goal);
-  const now = C.currentWeight();
-  const togo = now - target;
-  const pct = start > target ? Math.max(0, Math.min(1, (start - now) / (start - target))) : 0;
-  const days = C.diffDays(C.today(), goal.targetDate);
-  const proj = C.projectOn(goal, goal.targetDate);
-  const v = C.verdict(goal);
+  const s = C.latestScan();
+  if (!s || s.fatMassKg == null) return scaleReadout();
+
+  const since = C.sinceFirstScan();
+  const lg = C.longGoal();
+  const goalPct = lg && lg.targetBodyFatPct;
+  const goalKg = lg ? C.goalTargetWeight(lg) : null;
+  const due = C.scanDue();
+  const bf = s.bodyFatPct;
+
+  // the strip is a share of bodyweight, not progress towards a date: the lit
+  // part is fat, the rest is everything else, and the notch is the 15% goal.
+  const strip = bf == null ? '' :
+    '<div class="strip" style="margin-top:18px">' +
+      '<div class="strip-fill" style="width:' + Math.min(100, bf) + '%"></div>' +
+      (goalPct != null
+        ? '<div class="strip-mark" style="left:' + goalPct + '%"></div>' : '') +
+    '</div>' +
+    '<div class="row between" style="margin-top:6px">' +
+      '<span class="label"><span class="num">' + n(bf, 1) + '%</span> fat</span>' +
+      (goalPct != null
+        ? '<span class="label">goal ' + n(goalPct, 0) + '%' +
+          (goalKg ? ' \u00b7 <span class="num">' + n(goalKg, 1) + '</span> kg' : '') + '</span>'
+        : '') +
+    '</div>';
 
   return '<section class="readout">' +
-    gauge(pct) +
-    '<div style="text-align:center;margin-top:-54px">' +
-      (togo > 0
-        ? '<div class="big num">' + n(togo, 1) + '<span class="unit">kg</span></div><div class="label">to go</div>'
-        : '<div class="big num">' + n(target, 0) + '<span class="unit">kg</span></div><div class="label">target reached</div>') +
+    '<div style="text-align:center;padding-top:6px">' +
+      '<div class="big num">' + n(s.fatMassKg, 1) + '<span class="unit">kg</span></div>' +
+      '<div class="label">fat mass</div>' +
+      (since && (since.fat != null || since.muscle != null)
+        ? '<div class="label" style="margin-top:4px">' +
+          [since.fat != null ? '<span class="num">' + signed(since.fat, 1) + ' kg</span> fat' : null,
+           since.muscle != null ? '<span class="num">' + signed(since.muscle, 1) + ' kg</span> muscle' : null]
+            .filter(Boolean).join(' \u00b7 ') + ' since ' + C.prettyDate(since.from) + '</div>'
+        : '') +
     '</div>' +
-    '<div class="meta" style="margin-top:18px">' +
-      '<div><div class="v num">' + n(days, 0) + '</div><div class="label">days left</div></div>' +
-      '<div><div class="v">' + C.longDate(goal.targetDate).replace(' 2027', '') + '</div><div class="label">target date</div></div>' +
-      '<div class="grow" style="text-align:right"><div class="v num">' + n(proj.kg, 1) + ' kg</div>' +
-        '<div class="label">projected' + (proj.band ? ' ±' + n(proj.band, 1) : '') + '</div></div>' +
+    strip +
+    '<div class="meta" style="margin-top:16px">' +
+      '<div><div class="v num">' + n(C.currentWeight(), 1) + '</div><div class="label">scale kg</div></div>' +
+      '<div><div class="v num">' + (s.muscleMassKg != null ? n(s.muscleMassKg, 1) : '\u2014') +
+        '</div><div class="label">muscle kg</div></div>' +
+      '<div class="grow" style="text-align:right"><div class="v num">' +
+        (s.visceralFat != null ? n(s.visceralFat, 0) : '\u2014') + '</div><div class="label">visceral</div></div>' +
     '</div>' +
-    (v ? '<div style="margin-top:12px"><span class="badge ' +
-        (v.band === 'unreachable' ? 'bad' : v.band === 'aggressive' ? 'ember' : 'signal') + '">' +
-        esc(v.label) + (v.pct ? ', needs ' + n(v.pct, 2) + '% a week' : '') + '</span></div>' : '') +
+    '<div style="margin-top:12px"><span class="badge ' + (due.due ? 'signal' : '') + '">' +
+      (due.due ? 'Scan due' : 'Next scan in ' + n(due.days, 0) + ' days') + '</span></div>' +
+  '</section>';
+}
+
+// Before the first scan there is no composition to report, so the scale is all
+// there is. It says so rather than dressing the number up as something better.
+function scaleReadout() {
+  return '<section class="readout">' +
+    '<div style="text-align:center;padding-top:6px">' +
+      '<div class="big num">' + n(C.currentWeight(), 1) + '<span class="unit">kg</span></div>' +
+      '<div class="label">scale weight</div>' +
+      '<div class="label" style="margin-top:6px">No scan yet \u2014 fat and muscle are unknown.</div>' +
+    '</div>' +
   '</section>';
 }
 

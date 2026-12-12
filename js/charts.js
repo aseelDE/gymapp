@@ -17,38 +17,6 @@ function niceBounds(lo, hi) {
   return [lo - pad, hi + pad];
 }
 
-// ---- the goal gauge: a ticked 180 degree dial -------------------------------
-
-export function gauge(pct, { r = 86, stroke = 9 } = {}) {
-  const p = Math.max(0, Math.min(1, pct || 0));
-  const cx = r + stroke, cy = r + stroke, w = (r + stroke) * 2, h = r + stroke * 2 + 6;
-  const arc = (from, to) => {
-    const a0 = Math.PI * (1 + from), a1 = Math.PI * (1 + to);
-    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
-    const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
-    const large = (to - from) > 0.5 ? 1 : 0;
-    return 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) +
-           ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1);
-  };
-  let ticks = '';
-  for (let i = 0; i <= 10; i++) {
-    const a = Math.PI * (1 + i / 10);
-    const inner = r - stroke - 4, outer = r - stroke - (i % 5 === 0 ? 11 : 7);
-    ticks += '<line x1="' + (cx + inner * Math.cos(a)).toFixed(1) +
-             '" y1="' + (cy + inner * Math.sin(a)).toFixed(1) +
-             '" x2="' + (cx + outer * Math.cos(a)).toFixed(1) +
-             '" y2="' + (cy + outer * Math.sin(a)).toFixed(1) +
-             '" stroke="' + (i / 10 <= p ? COL.signal : '#333C44') +
-             '" stroke-width="' + (i % 5 === 0 ? 2 : 1.2) + '" stroke-linecap="round"/>';
-  }
-  return '<svg class="gauge" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' +
-    '<path d="' + arc(0, 1) + '" stroke="#262D33" stroke-width="' + stroke + '" fill="none" stroke-linecap="round"/>' +
-    (p > 0.002 ? '<path d="' + arc(0, p) + '" stroke="' + COL.signal + '" stroke-width="' + stroke +
-      '" fill="none" stroke-linecap="round" style="stroke-dasharray:' + (Math.PI * r) +
-      ';stroke-dashoffset:0"/>' : '') +
-    ticks + '</svg>';
-}
-
 // ---- line chart ------------------------------------------------------------
 // series: [{ name, color, points: [{d: 'YYYY-MM-DD', y}], dots, raw }]
 export function lineChart(series, opts = {}) {

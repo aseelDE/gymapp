@@ -34,7 +34,7 @@ weight and food can still be logged, which keeps the log streak alive without
 pretending he trained.
 *Rejected:* recovery prompts (walk/water/stretch) as nagging.
 
-**D5 — Goal countdown is the hero stat on Today.**
+**D5 — Goal countdown is the hero stat on Today.** *(superseded by D48)*
 "5.0 kg to go · 73 days" above everything else. Chosen over streak, cost per
 visit and weekly attendance, because a streak is demoralising the day it breaks
 and the goal is the reason he is going at all. The other three are stat tiles
@@ -357,3 +357,31 @@ The About card names the running build (`Build v9`). Rejected: an update
 banner with a “reload now” button. For a single-user app with nothing unsaved
 it is a prompt whose only sensible answer is yes.
 
+**D48 — Fat mass replaces the goal countdown as the hero on Today.**
+D5 put `5.0 kg to go` and a progress arc above everything, reasoning that the
+goal is why he trains. The imported scans disproved the premise: across five
+of them the scale moved −0.9 kg while fat fell 4.4 kg and muscle rose 3.5 kg.
+A scale-derived hero would have reported almost nothing happening during the
+only period where everything happened — and D7 already says fat mass is the
+primary track, so the hero was contradicting the goal model.
+
+Two further faults, both raised by the user. The arc read empty on the day the
+goal started and would stay empty through the first week of weigh-ins, because
+the trend has to walk 77 days from the last scan to the present. And “kg to
+go” is not the subtraction it looks like: it is the smoothed trend minus the
+target, so weighing 97 would have shown 2.6 kg rather than 5.
+
+The hero is now fat mass, with the fat and muscle change since the first scan,
+a composition strip, and scale weight demoted to one of three supporting
+figures. It moves fortnightly rather than daily, which is honest: that is how
+often the number is actually measured.
+
+*Rejected:* calories left today — it drives a decision but belongs on Food;
+and attendance — already covered by two tiles directly below.
+
+**D49 — The composition strip is a share, not a progress bar.**
+The replacement needed something to look at, but another dial would have
+repeated the mistake. The strip shows fat as a percentage of bodyweight with a
+notch at the 15% goal: it answers “how much of me is fat”, a fact, rather than
+“how far along am I”, a projection. It cannot read empty on day one and it
+cannot go backwards for reasons that are an artefact of smoothing.

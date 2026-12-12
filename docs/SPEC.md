@@ -15,8 +15,12 @@ The only screen he is required to visit. Three variants, chosen from the date.
 Top to bottom:
 
 1. **Header** — "Mon 14 Dec", gear icon. Collapsing large title.
-2. **Hero** — goal countdown inside a progress arc: `5.0 kg to go`,
-   `73 days · 22 Feb`, with the percentage of the mid-goal completed.
+2. **Hero** — **fat mass** from the latest scan: `26.7 kg`, under it the change
+   in fat and muscle since the first scan, then a composition strip showing fat
+   as a share of bodyweight with a notch at the 15% goal, then scale weight,
+   muscle mass and visceral rating, then a scan-due badge. Before the first
+   scan it falls back to scale weight and says plainly that fat and muscle are
+   unknown. Superseded the goal countdown and its arc — see D5 and D48.
 3. **Two action buttons** — `I WENT` (primary, filled) and `I didn't go`
    (secondary). Tapping either logs the day instantly and the buttons collapse
    into a confirmation row with an undo affordance.
