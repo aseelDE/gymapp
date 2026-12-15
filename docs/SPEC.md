@@ -312,3 +312,18 @@ off by default (D55). A hidden tab is absent from the tab bar, which regrids to
 the remaining four, and cannot be navigated to — `go('food')` lands on Today.
 Nothing is deleted: meals, the food library and the calorie and protein targets
 all carry on, and turning it back on restores the screen with its history.
+
+## Today (from D57)
+
+**The tab bar is unchanged.** Today is one of its screens. Top to bottom: the
+unlogged-yesterday prompt when there is one, then the log, then the tile grid,
+then any nudge.
+
+- **The log** is a 124px button reading `I went`, with the session type under
+  it, and a row of `I didn't go` / `Log sets` beneath. On a rest day it is the
+  quiet rest card instead; once logged it collapses to a row with Undo.
+- **The tiles** are two across: Weight (against the last scan), To go, This
+  week, Next scan, Last PR, Per visit. Each opens the panel that owns it.
+
+Each tile opens the tab that owns it, so the grid is a second way into the same
+screens the tab bar already reaches.

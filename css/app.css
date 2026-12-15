@@ -347,6 +347,71 @@ main {
   100% { scale: 1 1; }
 }
 
+/* ---------- the log, and the tiles under it ---------- */
+
+.hero-log {
+  width: 100%; min-height: 124px; border-radius: 24px;
+  background: var(--signal); color: #06121F;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  box-shadow: 0 14px 34px -18px rgba(61,139,253,.9);
+  transition: transform var(--t-fast) var(--ease);
+}
+.hero-log:active { transform: scale(.985); }
+.hero-log .t { font-size: 34px; font-weight: 750; letter-spacing: -.03em; }
+.hero-log .s { font-size: 12.5px; font-weight: 600; opacity: .72; }
+.hero-row { display: flex; gap: 8px; margin-top: 8px; }
+.hero-row .btn { flex: 1 1 0; height: 46px; font-size: 14px; }
+
+.sumgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sumtile {
+  text-align: left; color: inherit;
+  border: 1px solid var(--hair-2); border-radius: 18px;
+  background: var(--g-800); padding: 13px;
+  display: grid; grid-template-columns: 1fr auto;
+  align-content: start; min-height: 104px;
+}
+.sumtile:active { background: var(--g-700); }
+.sumtile .k { font-size: 11.5px; color: var(--slate); align-self: center; }
+.sumtile .chev { color: var(--dim); display: flex; align-self: center; }
+.sumtile .chev svg { width: 15px; height: 15px; }
+.sumtile .v {
+  grid-column: 1 / -1; margin-top: 7px;
+  font-size: 27px; font-weight: 700; letter-spacing: -.03em; line-height: 1;
+}
+.sumtile .v small { font-size: 12.5px; color: var(--slate); font-weight: 600; }
+.sumtile .v.due { color: var(--signal); }
+.sumtile .s { grid-column: 1 / -1; margin-top: 4px; font-size: 11.5px; color: var(--slate); }
+.sumtile .bar {
+  grid-column: 1 / -1; margin-top: 7px; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,.08); overflow: hidden; display: block;
+}
+.sumtile .bar i { display: block; height: 100%; border-radius: 2px; background: var(--signal); }
+.sumtile .pips { grid-column: 1 / -1; margin-top: 9px; display: flex; gap: 5px; }
+.sumtile .pips i {
+  width: 21px; height: 21px; border-radius: 7px;
+  background: rgba(255,255,255,.07); display: block; box-sizing: border-box;
+}
+.sumtile .pips i.went { background: var(--signal); }
+.sumtile .pips i.missed { background: rgba(255,255,255,.07); border: 1.5px solid var(--g-600); }
+.sumtile .pips i.now { background: none; border: 1.5px solid var(--signal); }
+
+/* ---------- settings grid ---------- */
+
+.setgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.settile {
+  min-height: 86px; text-align: left; color: inherit;
+  border: 1px solid var(--hair-2); border-radius: 16px;
+  background: var(--g-800); padding: 11px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.settile:active { background: var(--g-700); }
+.settile svg { width: 23px; height: 23px; color: var(--signal); display: block; }
+.settile .t { font-size: 12.5px; font-weight: 650; margin-top: 10px; }
+.settile .s {
+  font-size: 10.5px; color: var(--slate); margin-top: 1px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
 /* ---------- sheet ---------- */
 
 .scrim {

@@ -471,3 +471,36 @@ calorie and protein targets are still computed — they just have no screen.
 *Rejected:* deleting `view-food.js`. The data model, the targets and the
 library all remain live, so the only thing deletion would buy is a smaller
 precache, at the cost of making the decision hard to reverse.
+
+**D56 — The tab bar stays. Today changes inside it.**
+A redesign was built that deleted the tab bar and made Today the only screen,
+with every other view rising over it as a panel. The user rejected it: the tab
+bar was never up for removal, and agreeing that a layout was the best of three
+was not agreement to throw the navigation away.
+
+So the tab bar, its icons and its sliding pill are unchanged, and every screen
+is still a screen. What survives from that work is what Today looks like
+*within* the tabs: the log as a single large button, and a grid of tiles under
+it (D57). Settings keeps its own redesign (D58).
+
+*Recorded because it was a real mistake and an expensive one:* "this option is
+the best so far" is a judgement on a comparison, not consent to everything that
+option implied. Ask before removing something the user has used every day.
+
+**D57 — Today is a summary of tiles, each one a door.**
+Six candidates, five of which survive on the user's data today: weight against
+the last scan, weight left to the mid goal, this week's five slots, when the
+next scan is due, the last PR, and cost per visit. A tile whose number cannot
+move yet is left out rather than drawn empty — the PR tile does not exist
+until a session is logged.
+
+Fat mass was the first tile and the user replaced it with weight-versus-last-
+scan: the scan figure is already two taps away on the Body panel, and weight
+is the number that changes between scans. Fat mass keeps the Body panel.
+
+**D58 — Settings is eight tiles, not eight cards.**
+It was one long scroll, and the things at the bottom — backup above all — were
+found only by scrolling past everything else. Each group is now a tile showing
+the value it controls (`5 days`, `2,180 kcal`, `Food off`), opening as a
+focused sheet. The two switches worth having in reach, the Food tab and which
+goal the strip marks, sit below the grid instead of inside a sheet.

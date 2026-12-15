@@ -7,7 +7,7 @@ const DOW = [['6', 'Sat'], ['0', 'Sun'], ['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'
 
 function profileCard() {
   const p = db.profile;
-  return card('You', '<div class="grid2">' +
+  return ( '<div class="grid2">' +
     field('Age', 'number', 'p.age', p.age) +
     sel('Sex', 'p.sex', p.sex, [['male', 'male'], ['female', 'female']]) +
     field('Height (cm)', 'number', 'p.heightCm', p.heightCm) +
@@ -23,7 +23,7 @@ function profileCard() {
 
 function scheduleCard() {
   const set = new Set(db.schedule.gymDays);
-  return card('Schedule',
+  return (
     '<div class="chips">' + DOW.map(d =>
       '<button class="chip' + (set.has(+d[0]) ? ' on' : '') + '" data-act="toggle-day" data-d="' + d[0] + '">' +
       d[1] + '</button>').join('') + '</div>' +
@@ -36,7 +36,7 @@ function scheduleCard() {
 
 function membershipCard() {
   const m = db.membership;
-  return card('Membership', '<div class="grid2">' +
+  return ( '<div class="grid2">' +
     field('Paid', 'number', 'm.paid', m.paid) +
     field('Currency', 'text', 'm.currency', m.currency) +
     field('Starts', 'date', 'm.startDate', m.startDate) +
@@ -59,7 +59,7 @@ function targetsCard() {
       '<button class="chip sm' + (cfg.auto ? ' on' : '') + '" data-act="toggle-auto" data-k="' + key + '">auto</button>' +
     '</div>';
   };
-  return card('Targets',
+  return (
     row('kcal', 'Calories', t.kcal, 'kcal') +
     row('protein', 'Protein', t.protein, 'g') +
     row('fatFloor', 'Fat floor', t.fatFloor, 'g') +
@@ -80,7 +80,7 @@ function todayCard() {
     ? (mid && mid.targetWeightKg ? n(mid.targetWeightKg, 0) + ' kg' + (mid.targetDate ? ' by ' + C.prettyDate(mid.targetDate).replace(/^\w{3} /, '') : '') : 'mid goal')
     : (lng && lng.targetBodyFatPct != null ? n(lng.targetBodyFatPct, 0) + '% body fat' : 'long goal');
   const food = !!(db.prefs && db.prefs.showFood);
-  return card('Screens',
+  return (
     sel('Goal marked on the strip', 'u.heroGoal', want, [
       ['mid', 'Mid \u2014 ' + name('mid')],
       ['long', 'Long \u2014 ' + name('long')]
@@ -100,7 +100,7 @@ function todayCard() {
 
 function foodsCard() {
   const foods = db.foods.slice().sort((a, b) => a.name < b.name ? -1 : 1);
-  return card('Food library',
+  return (
     '<div class="list">' + foods.map(f =>
       '<div class="item"><div class="grow"><div class="t">' + esc(f.name) + '</div>' +
       '<div class="s">' + n(f.kcalPerUnit * (f.unit === 'piece' ? 1 : 100), 0) + ' kcal · ' +
@@ -113,7 +113,7 @@ function foodsCard() {
 
 function dataCard() {
   const last = db.meta.lastBackupAt;
-  return card('Data',
+  return (
     '<div class="small muted" style="margin-bottom:10px">Everything lives on this device only. ' +
       'Deleting the app from your home screen deletes the data with it.</div>' +
     '<div class="row" style="gap:8px">' +
@@ -129,7 +129,7 @@ function dataCard() {
 
 function aboutCard() {
   const scans = db.scans.length, sessions = db.sessions.length;
-  return card('About',
+  return (
     '<div class="small muted">GymApp · built for one person, one phone.</div>' +
     '<div class="tiny dim" style="margin-top:6px">' + sessions + ' sessions · ' + scans + ' scans · ' +
       db.attendance.length + ' logged days · schema v' + db.schema + '</div>' +
@@ -141,8 +141,7 @@ function aboutCard() {
       'again. Your data is stored separately and is not touched.</div>');
 }
 
-const card = (title, body) =>
-  '<div class="card"><div class="sec-h" style="margin:0 0 10px">' + title + '</div>' + body + '</div>';
+
 const field = (label, type, key, value, step) =>
   '<label class="field"><span>' + label + '</span><input type="' + type + '"' +
   (type === 'number' ? ' inputmode="decimal" step="' + (step || 1) + '"' : '') +
@@ -152,34 +151,101 @@ const sel = (label, key, value, opts) =>
   opts.map(o => '<option value="' + o[0] + '"' + (String(value) === String(o[0]) ? ' selected' : '') + '>' +
     o[1] + '</option>').join('') + '</select></label>';
 
+// ---- the grid --------------------------------------------------------------
+// Settings used to be one long scroll of cards. It is now eight tiles on one
+// screen, each showing the value it controls, each opening on its own. Nothing
+// is below the fold, so nothing is found by scrolling past something else.
+const GROUPS = [
+  ['you',        'You',        'user',  () => db.profile.heightCm + ' cm',       profileCard],
+  ['schedule',   'Schedule',   'cal',   () => db.schedule.gymDays.length + ' days', scheduleCard],
+  ['targets',    'Targets',    'bolt',  () => n(C.targets().kcal, 0) + ' kcal', targetsCard],
+  ['screens',    'Screens',    'screen',() => (db.prefs.showFood ? 'Food on' : 'Food off'), todayCard],
+  ['foods',      'Foods',      'list',  () => db.foods.length + ' items',        foodsCard],
+  ['data',       'Backup',     'down',  () => db.meta.lastBackupAt
+                                            ? C.prettyDate(db.meta.lastBackupAt) : 'none yet', dataCard],
+  ['membership', 'Membership', 'card',  () => n(C.membership().left, 0) + ' days', membershipCard],
+  ['about',      'About',      'info',  () => window.__build || 'dev',           aboutCard]
+];
+
+const GI = {
+  user:  '<circle cx="12" cy="8" r="3.4"></circle><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"></path>',
+  cal:   '<rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M3 10h18"></path>',
+  bolt:  '<path d="M3 12h4l2.5 7 5-14L17 12h4"></path>',
+  screen:'<rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M9 8h6M9 12h6M9 16h3"></path>',
+  list:  '<path d="M4 7h16M4 12h16M4 17h10"></path>',
+  down:  '<path d="M12 3v12M8 11l4 4 4-4M4 19h16"></path>',
+  card:  '<path d="M4 6h16v12H4z"></path><path d="M8 10h8M8 14h5"></path>',
+  info:  '<circle cx="12" cy="9"></circle><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path>'
+};
+const gicon = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.8" aria-hidden="true">' + (GI[k] || '') + '</svg>';
+
+function grid() {
+  return '<div class="setgrid">' + GROUPS.map(g =>
+    '<button class="settile" data-act="open-group" data-g="' + g[0] + '">' +
+      gicon(g[2]) +
+      '<span class="t">' + esc(g[1]) + '</span>' +
+      '<span class="s">' + esc(String(g[3]())) + '</span>' +
+    '</button>').join('') + '</div>';
+}
+
+// The two switches worth having in reach, rather than inside a sheet.
+function quick() {
+  const food = !!db.prefs.showFood;
+  const g = C.heroGoal();
+  return '<div class="sec-h">Quick</div>' +
+    '<div class="card flat"><div class="row between">' +
+      '<div><div class="small">Food tab</div>' +
+      '<div class="tiny dim">' + (food ? 'Shown' : 'Hidden \u2014 nothing logged is deleted') + '</div></div>' +
+      '<button class="chip sm' + (food ? ' on' : '') + '" data-act="toggle-food">' +
+        (food ? 'on' : 'off') + '</button></div></div>' +
+    '<div class="card flat"><div class="row between">' +
+      '<div><div class="small">Goal on the strip</div>' +
+      '<div class="tiny dim">' + (g ? esc(g.kind === 'mid' ? 'Mid' : 'Long') + ' \u00b7 ' +
+        (g.targetWeightKg != null ? n(g.targetWeightKg, 0) + ' kg' : n(g.targetBodyFatPct, 0) + '% fat')
+        : 'no goal') + '</div></div>' +
+      '<button class="chip sm" data-act="swap-goal">Change</button></div></div>';
+}
+
+// Inputs live in the panel on first paint and in a sheet afterwards, so the
+// change handler is attached per container rather than once to the root.
+function wireFields(node) {
+  node.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.k) {
+      const [grp, prop] = t.dataset.k.split('.');
+      const target = grp === 'p' ? db.profile : grp === 'm' ? db.membership
+                   : grp === 'u' ? db.prefs : null;
+      if (!target) return;
+      let v = t.value;
+      if (t.type === 'number' || prop === 'activityMultiplier') v = v === '' ? null : +v;
+      target[prop] = v;
+      save();
+      if (grp === 'u') document.dispatchEvent(new CustomEvent('gymapp:render'));
+    } else if (t.dataset.t) {
+      db.targets[t.dataset.t].value = +t.value;
+      save();
+    }
+  });
+}
+
+function openGroup(id, rerender) {
+  const g = GROUPS.find(x => x[0] === id);
+  if (!g) return;
+  sheet(g[1], g[4](), { onMount: wireFields, onClose: rerender });
+}
+
 export default {
   title: () => 'Settings',
   sub: () => '',
   html() {
-    return '<div class="stack">' + profileCard() + scheduleCard() + membershipCard() +
-      targetsCard() + todayCard() + foodsCard() + dataCard() + aboutCard() + '</div>';
+    return '<div class="stack">' + grid() + quick() +
+      '<button class="btn block ghost danger" data-act="reset">Erase everything</button>' +
+      '<div class="tiny dim" style="text-align:center">Your data never leaves this phone.</div>' +
+    '</div>';
   },
-  mount(root) {
-    root.addEventListener('change', e => {
-      const t = e.target;
-      if (t.dataset.k) {
-        const [grp, prop] = t.dataset.k.split('.');
-        const target = grp === 'p' ? db.profile : grp === 'm' ? db.membership
-                     : grp === 'u' ? db.prefs : null;
-        if (!target) return;
-        let v = t.value;
-        if (t.type === 'number' || prop === 'activityMultiplier') v = v === '' ? null : +v;
-        target[prop] = v;
-        save();
-        // mount() has no render handle, so ask the shell to redraw: the
-        // explanatory line below the selector is computed from the choice
-        if (grp === 'u') document.dispatchEvent(new CustomEvent('gymapp:render'));
-      } else if (t.dataset.t) {
-        db.targets[t.dataset.t].value = +t.value;
-        save();
-      }
-    });
-  },
+  mount(root) { wireFields(root); },
+
   act(name, node, rerender) {
     switch (name) {
       // The escape hatch for a cache that will not let go: drop every cached
@@ -193,6 +259,12 @@ export default {
             ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister())))
             : null
         ]).catch(() => {}).then(() => location.reload(true));
+        break;
+      case 'open-group': openGroup(node.getAttribute('data-g'), rerender); break;
+      case 'swap-goal':
+        db.prefs.heroGoal = db.prefs.heroGoal === 'long' ? 'mid' : 'long';
+        save(); rerender();
+        toast('Strip now marks the ' + (db.prefs.heroGoal === 'long' ? 'long' : 'mid') + ' goal');
         break;
       case 'toggle-food':
         db.prefs.showFood = !db.prefs.showFood;
