@@ -44,37 +44,80 @@ function history() {
       '<span class="chev">' + ICON.chev + '</span></button>').join('') + '</div>';
 }
 
+// A set is dialled in with two steppers and committed as a chip, rather than
+// typed into number fields. Mid-set, one thumb, sweaty hands: +/- is reachable
+// and a keyboard is not. The draft lives here and not in the database -- an
+// undialled number is not a set, and must not survive a reload as if it were.
+const draft = {};
+
+function draftFor(ex, i) {
+  if (!draft[i]) {
+    const done = (ex.sets || []).filter(st => st.weight != null || st.reps != null);
+    const last = done[done.length - 1];
+    const sug = C.overloadSuggestion(ex.name, date());
+    const pick = (a, b, c) => a != null ? a : b != null ? b : c;
+    draft[i] = {
+      weight: pick(last && last.weight, sug.weight, 20),
+      reps:   pick(last && last.reps,   sug.reps,   8)
+    };
+  }
+  return draft[i];
+}
+export function clearDrafts() { for (const k of Object.keys(draft)) delete draft[k]; }
+
+const step = (label, val, unit, act, i, dp) =>
+  '<div class="stepper">' +
+    '<div class="k">' + label + '</div>' +
+    '<div class="row">' +
+      '<button class="st" data-act="' + act + '-down" data-i="' + i + '" aria-label="Less ' + label + '">\u2212</button>' +
+      '<span class="v num">' + n(val, dp) + (unit ? '<small>' + unit + '</small>' : '') + '</span>' +
+      '<button class="st" data-act="' + act + '-up" data-i="' + i + '" aria-label="More ' + label + '">+</button>' +
+    '</div></div>';
+
 function exerciseBlock(ex, i) {
   const sug = C.overloadSuggestion(ex.name, date());
   const last = sug.last;
   const lastTxt = last
-    ? 'last ' + C.prettyDate(last.date) + ': ' +
-      (last.ex.sets || []).map(s => n(s.weight, 1) + '×' + s.reps).join(', ')
-    : 'no history for this exercise';
-  return '<div class="card" data-ex="' + i + '">' +
-    '<div class="row" style="gap:8px">' +
+    ? 'last ' + C.prettyDate(last.date) + ' \u00b7 ' +
+      (last.ex.sets || []).map(s => n(s.weight, 1) + '\u00d7' + s.reps).join(', ')
+    : 'no history yet';
+  const d = draftFor(ex, i);
+  // keep each set's real index: the chip deletes by it, and a blank set left
+  // by an older session is hidden rather than renumbered
+  const sets = (ex.sets || []).map((st, j) => ({ st, j }))
+                              .filter(o => o.st.weight != null || o.st.reps != null);
+
+  return '<div class="card exblock" data-ex="' + i + '">' +
+    '<div class="row" style="gap:8px;align-items:flex-start">' +
       '<label class="field grow"><span>Exercise</span>' +
-        '<input list="dl-ex" data-f="name" data-i="' + i + '" value="' + esc(ex.name) + '" placeholder="type a name"></label>' +
-      '<button class="btn sm ghost" data-act="del-ex" data-i="' + i + '" aria-label="Remove">' + ICON.trash + '</button>' +
+        '<input list="dl-ex" data-f="name" data-i="' + i + '" value="' + esc(ex.name) +
+        '" placeholder="type a name"></label>' +
+      '<button class="btn sm ghost" data-act="del-ex" data-i="' + i + '" aria-label="Remove">' +
+        ICON.trash + '</button>' +
     '</div>' +
-    '<label class="field" style="margin-top:8px"><span>Machine or equipment</span>' +
-      '<input list="dl-mc" data-f="machine" data-i="' + i + '" value="' + esc(ex.machine || '') + '" placeholder="optional"></label>' +
-    '<div class="row between" style="margin-top:10px">' +
+    '<div class="tiny dim" style="margin-top:6px">' + esc(lastTxt) + '</div>' +
+
+    '<div class="steprow">' + step('Weight', d.weight, ' kg', 'w', i, 1) +
+                              step('Reps', d.reps, '', 'r', i, 0) + '</div>' +
+
+    '<div class="setchips">' +
+      sets.map((o, k) =>
+        '<button class="setchip" data-act="del-set" data-i="' + i + '" data-j="' + o.j + '" ' +
+          'aria-label="Remove set ' + (k + 1) + '">' +
+          '<span class="num">' + n(o.st.weight, 1) + ' \u00d7 ' + (o.st.reps ?? '\u2014') +
+          '</span></button>').join('') +
+      '<button class="setchip add" data-act="add-set" data-i="' + i + '">+ set</button>' +
+    '</div>' +
+    (sets.length ? '<div class="tiny dim" style="margin-top:7px">Tap a set to remove it.</div>' : '') +
+
+    '<div class="row between" style="margin-top:12px">' +
       '<span class="badge ' + (sug.stall ? 'bad' : 'signal') + '">' + esc(sug.text) + '</span>' +
       (sug.weight ? '<button class="btn sm ghost" data-act="use-sug" data-i="' + i + '">Use</button>' : '') +
     '</div>' +
-    '<div class="tiny dim" style="margin-top:6px">' + esc(lastTxt) + '</div>' +
-    '<div class="hr"></div>' +
-    (ex.sets || []).map((s, j) =>
-      '<div class="row" style="gap:8px;margin-bottom:8px">' +
-        '<span class="tiny dim num" style="width:14px">' + (j + 1) + '</span>' +
-        '<label class="field grow"><span>reps</span><input type="number" inputmode="numeric" min="0" ' +
-          'data-f="reps" data-i="' + i + '" data-j="' + j + '" value="' + (s.reps ?? '') + '"></label>' +
-        '<label class="field grow"><span>kg</span><input type="number" inputmode="decimal" step="0.5" min="0" ' +
-          'data-f="weight" data-i="' + i + '" data-j="' + j + '" value="' + (s.weight ?? '') + '"></label>' +
-        '<button class="btn sm ghost" data-act="del-set" data-i="' + i + '" data-j="' + j + '">' + ICON.x + '</button>' +
-      '</div>').join('') +
-    '<button class="btn sm ghost block" data-act="add-set" data-i="' + i + '">' + ICON.plus + ' set</button>' +
+
+    '<label class="field" style="margin-top:10px"><span>Machine or equipment</span>' +
+      '<input list="dl-mc" data-f="machine" data-i="' + i + '" value="' + esc(ex.machine || '') +
+      '" placeholder="optional"></label>' +
   '</div>';
 }
 
@@ -184,8 +227,9 @@ export default {
           exercises: names.map(nm => {
             const ex = db.exerciseLibrary.find(e => e.name === nm);
             const sug = C.overloadSuggestion(nm, date());
-            return { name: nm, machine: (ex && ex.lastMachine) || '',
-                     sets: [{ reps: sug.reps ?? null, weight: sug.weight ?? null }] };
+            // the suggestion dials the steppers in (draftFor reads it); it does
+            // not pre-log a set that was never performed
+            return { name: nm, machine: (ex && ex.lastMachine) || '', sets: [] };
           }),
           cardio: []
         };
@@ -198,22 +242,34 @@ export default {
         state.ctx = { sid: node.getAttribute('data-sid'), date: node.getAttribute('data-date') };
         rerender(); break;
       case 'add-ex':
-        s.exercises.push({ name: '', machine: '', sets: [{ reps: null, weight: null }] });
+        s.exercises.push({ name: '', machine: '', sets: [] });
         save(); rerender(); break;
       case 'del-ex':
         s.exercises.splice(i, 1); save(); rerender(); break;
+      case 'w-up': case 'w-down': case 'r-up': case 'r-down': {
+        const d = draftFor(s.exercises[i], i);
+        if (name[0] === 'w') d.weight = Math.max(0, Math.round((d.weight + (name.endsWith('up') ? 2.5 : -2.5)) * 10) / 10);
+        else d.reps = Math.max(1, d.reps + (name.endsWith('up') ? 1 : -1));
+        rerender(); break;                     // a draft is not saved: see draftFor
+      }
       case 'add-set': {
-        const sets = s.exercises[i].sets;
-        const prev = sets[sets.length - 1] || { reps: null, weight: null };
-        sets.push({ reps: prev.reps, weight: prev.weight });
+        const d = draftFor(s.exercises[i], i);
+        s.exercises[i].sets.push({ reps: d.reps, weight: d.weight });
         save(); rerender(); break;
       }
-      case 'del-set':
-        s.exercises[i].sets.splice(+node.getAttribute('data-j'), 1); save(); rerender(); break;
+      case 'del-set': {
+        const j = +node.getAttribute('data-j');
+        const gone = s.exercises[i].sets.splice(j, 1)[0];
+        save(); rerender();
+        toast('Set removed', { label: 'Undo', fn: () => {
+          s.exercises[i].sets.splice(j, 0, gone); save(); rerender();
+        } });
+        break;
+      }
       case 'use-sug': {
         const sug = C.overloadSuggestion(s.exercises[i].name, date());
-        if (sug.weight) s.exercises[i].sets[0] = { reps: sug.reps, weight: sug.weight };
-        save(); rerender(); break;
+        if (sug.weight) { draft[i] = { weight: sug.weight, reps: sug.reps }; }
+        rerender(); break;
       }
       case 'add-cardio':
         s.cardio.push({ machine: 'treadmill', minutes: 22, distance: null, level: null, kcal: null });

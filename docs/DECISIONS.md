@@ -504,3 +504,31 @@ found only by scrolling past everything else. Each group is now a tile showing
 the value it controls (`5 days`, `2,180 kcal`, `Food off`), opening as a
 focused sheet. The two switches worth having in reach, the Food tab and which
 goal the strip marks, sit below the grid instead of inside a sheet.
+
+**D59 — A set is dialled with steppers and committed as a chip.**
+Sets were four number inputs a row. Mid-set, one thumb, sweaty hands, a
+keyboard over half the screen: the wrong instrument. Weight and reps are now
+two 44px steppers (±2.5 kg, ±1 rep); `+ set` commits the dialled values as a
+chip, and tapping a chip removes that set with an Undo.
+
+The dialled values are a **draft held in the module, never in the database**.
+An unperformed set is not a set, and must not survive a reload looking like
+one. For the same reason starting a session from a template no longer writes a
+blank set per exercise: the template dials the steppers in instead.
+
+Chips carry each set's real index, so hiding a blank set left by an older
+session cannot make a tap delete the wrong one.
+
+**D60 — Pre-programme scans are drawn dashed.**
+The follow-up left open by D40. Scans from before the programme are history,
+not evidence of what this block is doing, so they are kept out of rate learning
+— and now they look different from the ones that count. Dashed is before,
+solid is since. On today's data every line is dashed, which is the honest
+picture: the programme has no scans yet.
+
+**D61 — The fat-mass headline lives on Body.**
+It opened Today until the log took that place (D57). Rather than lose it, it
+now opens Body: the big number, the change in fat and muscle since the first
+scan, the composition strip with the goal notch, and scale / muscle / visceral
+beneath. Body is the screen that owns the number, and the Weight tile on Today
+is two taps from it.

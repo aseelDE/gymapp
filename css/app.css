@@ -395,6 +395,51 @@ main {
 .sumtile .pips i.missed { background: rgba(255,255,255,.07); border: 1.5px solid var(--g-600); }
 .sumtile .pips i.now { background: none; border: 1.5px solid var(--signal); }
 
+/* ---------- logging a set ---------- */
+
+.steprow { display: flex; gap: 8px; margin-top: 12px; }
+.stepper {
+  flex: 1 1 0; border-radius: 14px; padding: 9px 10px;
+  background: var(--g-900); border: 1px solid var(--hair-2);
+}
+.stepper .k {
+  font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--slate); font-weight: 600;
+}
+.stepper .row { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.stepper .v {
+  font-size: 19px; font-weight: 700;
+  flex: 1 1 auto; text-align: center; white-space: nowrap;
+}
+.stepper .v small { font-size: 11.5px; color: var(--slate); font-weight: 600; }
+.st {
+  width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid var(--hair-2); color: var(--bone);
+  font-size: 19px; line-height: 1; flex: none;
+}
+.st:active { background: var(--g-700); }
+
+.setchips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.setchip {
+  min-height: 36px; padding: 0 13px; border-radius: var(--r-pill);
+  background: rgba(61,139,253,.14); color: var(--signal);
+  font-size: 12.5px; font-weight: 650;
+}
+.setchip:active { background: rgba(61,139,253,.26); }
+.setchip.add {
+  background: none; border: 1px dashed var(--hair-2); color: var(--slate);
+}
+
+/* ---------- attendance strip ---------- */
+
+.weekstrip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.wk { display: flex; flex-direction: column; gap: 4px; }
+.wk i { height: 16px; border-radius: 5px; display: block; box-sizing: border-box; }
+.wk i.went { background: var(--signal); }
+.wk i.missed { background: rgba(255,255,255,.07); border: 1.5px solid var(--g-600); }
+.wk i.none { background: rgba(255,255,255,.07); }
+.wk i.ahead { background: none; border: 1px dashed var(--hair-2); }
+
 /* ---------- settings grid ---------- */
 
 .setgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

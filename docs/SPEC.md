@@ -327,3 +327,17 @@ then any nudge.
 
 Each tile opens the tab that owns it, so the grid is a second way into the same
 screens the tab bar already reaches.
+
+### Logging a set (from D59)
+
+Each exercise is a card: name, what was lifted last time, two steppers for
+weight and reps, the sets so far as chips, `+ set`, and the overload
+suggestion. Tapping a chip removes that set and offers an Undo. The steppers
+start from the last set of this exercise, or from the suggestion, or from
+20 kg × 8 — and what they hold is not saved until `+ set` is pressed.
+
+### Progress order
+
+Fat and muscle (pre-programme scans dashed) · Attendance, five weeks of gym
+days · Strength and records · then the month calendar, weight trend, visits,
+cardio, adherence, steps, membership and metabolism as before.

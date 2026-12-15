@@ -105,14 +105,60 @@ function weightChart() {
   '</div>';
 }
 
+// Scans taken before the programme are drawn dashed. They are history, not
+// evidence of what this block is doing -- the same reason they are kept out of
+// rate learning (D40). Solid means "since the programme started".
 function compositionChart() {
+  const start = db.profile.programStartDate;
   const scans = db.scans.slice().sort((a, b) => a.date < b.date ? -1 : 1);
-  const fat = scans.filter(s => s.fatMassKg != null).map(s => ({ d: s.date, y: s.fatMassKg }));
-  const mus = scans.filter(s => s.muscleMassKg != null).map(s => ({ d: s.date, y: s.muscleMassKg }));
-  if (fat.length < 2 && mus.length < 2) return '';
+  const pick = (key, upTo) => scans
+    .filter(x => x[key] != null && (upTo ? x.date <= start : x.date >= start))
+    .map(x => ({ d: x.date, y: x[key] }));
+
+  const fatPre = pick('fatMassKg', true), fatOn = pick('fatMassKg', false);
+  const musPre = pick('muscleMassKg', true), musOn = pick('muscleMassKg', false);
+  if (fatPre.length + fatOn.length < 2 && musPre.length + musOn.length < 2) return '';
+
+  const anyPre = fatPre.length > 1 || musPre.length > 1;
   return '<div class="card"><div class="sec-h" style="margin:0 0 6px">Fat and muscle</div>' +
-    lineChart([{ name: 'fat', color: '#3D8BFD', points: fat },
-               { name: 'muscle', color: '#E8743B', points: mus }], { unit: ' kg', height: 150 }) +
+    lineChart([
+      { color: '#3D8BFD', points: fatPre, dash: true },
+      { color: '#E8743B', points: musPre, dash: true },
+      { name: 'fat', color: '#3D8BFD', points: fatOn },
+      { name: 'muscle', color: '#E8743B', points: musOn }
+    ], { unit: ' kg', height: 150 }) +
+    '<div class="legend" style="margin-top:6px">' +
+      '<span><i style="background:#3D8BFD"></i>fat</span>' +
+      '<span><i style="background:#E8743B"></i>muscle</span>' +
+      (anyPre ? '<span class="dim">dashed: before the programme</span>' : '') +
+    '</div>' +
+  '</div>';
+}
+
+// Five weeks of gym days, newest column last. The month calendar below answers
+// "what happened on the 9th"; this answers "am I turning up", which is the
+// question the tile on Today opens this screen to ask.
+function weekStrip() {
+  const cols = [];
+  for (let w = 4; w >= 0; w--) {
+    const start = C.addDays(C.weekStart(C.today()), -7 * w);
+    let cells = '';
+    for (let i = 0; i < 7; i++) {
+      const d = C.addDays(start, i);
+      if (!C.isPlanned(d)) continue;
+      const row = db.attendance.find(a => a.date === d);
+      const cls = d > C.today() ? 'ahead'
+                : row && row.status === 'went' ? 'went'
+                : row && row.status === 'missed' ? 'missed' : 'none';
+      cells += '<i class="' + cls + '" title="' + d + '"></i>';
+    }
+    cols.push('<div class="wk">' + cells + '</div>');
+  }
+  if (!cols.join('').includes('<i')) return '';
+  return '<div class="card"><div class="sec-h" style="margin:0 0 10px">Attendance</div>' +
+    '<div class="weekstrip">' + cols.join('') + '</div>' +
+    '<div class="row between" style="margin-top:8px">' +
+      '<span class="tiny dim">5 weeks ago</span><span class="tiny dim">this week</span></div>' +
   '</div>';
 }
 
@@ -243,10 +289,13 @@ export default {
   title: () => 'Progress',
   sub: () => 'since ' + C.longDate(db.profile.programStartDate),
   html() {
+    // What the Today tiles open this screen to answer comes first: what the
+    // body is doing, whether the turning-up is happening, and what is getting
+    // stronger. The older blocks keep their order underneath.
     return '<div class="stack">' +
-      headline() + calendar() + weightChart() + compositionChart() +
-      sessionsChart() + cardioChart() + strength() + adherenceCard() +
-      stepsChart() + membershipCard() + metabolismCard() +
+      headline() + compositionChart() + weekStrip() + strength() +
+      calendar() + weightChart() + sessionsChart() + cardioChart() +
+      adherenceCard() + stepsChart() + membershipCard() + metabolismCard() +
     '</div>';
   },
   act(name, node, rerender) {

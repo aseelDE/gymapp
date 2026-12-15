@@ -111,6 +111,74 @@ function alsoMeasured(s, prev) {
   return '<div class="hr"></div><div class="small muted" style="margin-bottom:8px">Also measured</div>' + rows;
 }
 
+// The fat-mass headline used to open Today. Today now leads with the log, so
+// the number the whole plan is about leads the screen that owns it instead.
+// D48 records why it is fat mass and not the scale.
+function fatHero() {
+  const s = C.latestScan();
+  if (!s || s.fatMassKg == null) return scaleHero();
+
+  const since = C.sinceFirstScan();
+  const g = C.heroGoal();                      // mid or long, chosen in Settings
+  const goalPct = C.goalFatPct(g);
+  const goalKg = g ? C.goalTargetWeight(g) : null;
+  const due = C.scanDue();
+  const bf = s.bodyFatPct;
+
+  // the strip is a share of bodyweight, not progress towards a date: the lit
+  // part is fat, the rest is everything else, and the notch is the 15% goal.
+  const strip = bf == null ? '' :
+    '<div class="strip" style="margin-top:18px">' +
+      '<div class="strip-fill" style="width:' + Math.min(100, bf) + '%"></div>' +
+      (goalPct != null
+        ? '<div class="strip-mark" style="left:' + goalPct + '%"></div>' : '') +
+    '</div>' +
+    '<div class="row between" style="margin-top:6px">' +
+      '<span class="label"><span class="num">' + n(bf, 1) + '%</span> fat</span>' +
+      (goalPct != null
+        ? '<span class="label">goal <span class="num">' + n(goalPct, 1) + '%</span>' +
+          (goalKg ? ' \u00b7 <span class="num">' + n(goalKg, 1) + '</span> kg' : '') +
+          (g && g.targetDate ? ' by ' + C.prettyDate(g.targetDate).replace(/^\w{3} /, '') : '') +
+          '</span>'
+        : '') +
+    '</div>';
+
+  return '<section class="readout">' +
+    '<div style="text-align:center;padding-top:6px">' +
+      '<div class="big num">' + n(s.fatMassKg, 1) + '<span class="unit">kg</span></div>' +
+      '<div class="label">fat mass</div>' +
+      (since && (since.fat != null || since.muscle != null)
+        ? '<div class="label" style="margin-top:4px">' +
+          [since.fat != null ? '<span class="num">' + signed(since.fat, 1) + ' kg</span> fat' : null,
+           since.muscle != null ? '<span class="num">' + signed(since.muscle, 1) + ' kg</span> muscle' : null]
+            .filter(Boolean).join(' \u00b7 ') + ' since ' + C.prettyDate(since.from) + '</div>'
+        : '') +
+    '</div>' +
+    strip +
+    '<div class="meta" style="margin-top:16px">' +
+      '<div><div class="v num">' + n(C.currentWeight(), 1) + '</div><div class="label">scale kg</div></div>' +
+      '<div><div class="v num">' + (s.muscleMassKg != null ? n(s.muscleMassKg, 1) : '\u2014') +
+        '</div><div class="label">muscle kg</div></div>' +
+      '<div class="grow" style="text-align:right"><div class="v num">' +
+        (s.visceralFat != null ? n(s.visceralFat, 0) : '\u2014') + '</div><div class="label">visceral</div></div>' +
+    '</div>' +
+    '<div style="margin-top:12px"><span class="badge ' + (due.due ? 'signal' : '') + '">' +
+      (due.due ? 'Scan due' : 'Next scan in ' + n(due.days, 0) + ' days') + '</span></div>' +
+  '</section>';
+}
+
+// Before the first scan there is no composition to report, so the scale is all
+// there is. It says so rather than dressing the number up as something better.
+function scaleHero() {
+  return '<section class="readout">' +
+    '<div style="text-align:center;padding-top:6px">' +
+      '<div class="big num">' + n(C.currentWeight(), 1) + '<span class="unit">kg</span></div>' +
+      '<div class="label">scale weight</div>' +
+      '<div class="label" style="margin-top:6px">No scan yet \u2014 fat and muscle are unknown.</div>' +
+    '</div>' +
+  '</section>';
+}
+
 function plateauCard() {
   const p = C.plateauCheck();
   if (!p) return '';
@@ -265,6 +333,7 @@ export default {
   html() {
     return '<div class="stack">' +
       plateauCard() +
+      fatHero() +
       latestCard() +
       bodyMapSection() +
       importCard() +
