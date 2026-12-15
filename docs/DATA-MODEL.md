@@ -191,7 +191,8 @@ localStorage key:  gymapp.v1
   "prefs": {
     "missedLabel": "Missed",
     "theme": "dark",
-    "heroGoal": "mid"
+    "heroGoal": "mid",
+    "showFood": false
   }
 }
 ```

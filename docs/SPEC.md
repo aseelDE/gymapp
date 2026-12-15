@@ -304,3 +304,11 @@ strip measures:
 A mid goal's percentage therefore moves as lean mass does, which is correct:
 92 kg is a different body depending on what it is made of. Both goals are
 edited on the Body tab; Settings only chooses which one is marked.
+
+### Hiding a screen
+
+**Settings › Screens › Food tab** switches the Food screen off and on; it is
+off by default (D55). A hidden tab is absent from the tab bar, which regrids to
+the remaining four, and cannot be navigated to — `go('food')` lands on Today.
+Nothing is deleted: meals, the food library and the calorie and protein targets
+all carry on, and turning it back on restores the screen with its history.

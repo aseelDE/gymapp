@@ -456,3 +456,18 @@ floats and already has a margin of its own, so the inset on top of it read as a
 gap. `max(sab − 10px, 10px)` gives 24pt installed and leaves Safari, where the
 inset is 0, at the 10px it always had. The toast reads the same variable so the
 two can never disagree.
+
+**D55 — The Food tab is hidden by default, and switchable.**
+Food is the one screen that has to be filled in every day, and the user is not
+logging meals at the moment. An empty screen is worse than no screen: it reads
+as a standing reproach, which the tone rules exist to prevent.
+
+Hidden, not removed. `prefs.showFood` (schema 4, default false) drops it from
+the tab bar, which regrids to four, and `go('food')` redirects to Today so no
+stale link can reach it. **Settings › Screens** turns it back on. Nothing
+logged is deleted while it is hidden, the food library is untouched, and the
+calorie and protein targets are still computed — they just have no screen.
+
+*Rejected:* deleting `view-food.js`. The data model, the targets and the
+library all remain live, so the only thing deletion would buy is a smaller
+precache, at the cost of making the decision hard to reverse.

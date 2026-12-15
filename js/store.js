@@ -1,6 +1,6 @@
 // Storage. Nothing else in the app touches localStorage directly.
 const KEY = 'gymapp.v1';
-const SCHEMA = 3;
+const SCHEMA = 4;
 
 const FOODS = [
   ['Chicken breast',      'g',     1.65,  0.310],
@@ -99,7 +99,7 @@ function seed() {
       name: e[0], group: e[1], kind: e[2], repRange: e[3],
       incrementKg: e[2] === 'lower' ? 5 : 2.5, lastMachine: '', best: null
     })),
-    prefs: { missedLabel: 'Missed', theme: 'dark', heroGoal: 'mid' }
+    prefs: { missedLabel: 'Missed', theme: 'dark', heroGoal: 'mid', showFood: false }
   };
 }
 
@@ -127,6 +127,14 @@ MIGRATIONS[1] = doc => {
 MIGRATIONS[2] = doc => {
   doc.prefs = doc.prefs || {};
   if (!doc.prefs.heroGoal) doc.prefs.heroGoal = 'mid';
+};
+
+// Food logging is off by default: it is the one screen that needs filling in
+// every day, and an empty screen is worse than no screen. Settings turns it
+// back on and nothing logged is deleted while it is hidden.
+MIGRATIONS[3] = doc => {
+  doc.prefs = doc.prefs || {};
+  if (doc.prefs.showFood === undefined) doc.prefs.showFood = false;
 };
 
 function migrate(doc) {

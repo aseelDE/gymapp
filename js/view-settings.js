@@ -79,7 +79,8 @@ function todayCard() {
   const name = o => o === 'mid'
     ? (mid && mid.targetWeightKg ? n(mid.targetWeightKg, 0) + ' kg' + (mid.targetDate ? ' by ' + C.prettyDate(mid.targetDate).replace(/^\w{3} /, '') : '') : 'mid goal')
     : (lng && lng.targetBodyFatPct != null ? n(lng.targetBodyFatPct, 0) + '% body fat' : 'long goal');
-  return card('Today screen',
+  const food = !!(db.prefs && db.prefs.showFood);
+  return card('Screens',
     sel('Goal marked on the strip', 'u.heroGoal', want, [
       ['mid', 'Mid \u2014 ' + name('mid')],
       ['long', 'Long \u2014 ' + name('long')]
@@ -89,7 +90,12 @@ function todayCard() {
         ? 'The notch sits at <span class="num">' + n(pct, 1) + '%</span> fat' +
           (kg ? ', which is what <span class="num">' + n(kg, 1) + '</span> kg means at your current lean mass' : '') + '. '
         : '') +
-      'A mid goal is a weight, so its percentage moves as you build muscle. Edit either goal on the Body tab.</div>');
+      'A mid goal is a weight, so its percentage moves as you build muscle. Edit either goal on the Body tab.</div>' +
+    '<div class="hr"></div>' +
+    '<div class="row between"><div><div class="small">Food tab</div>' +
+      '<div class="tiny dim">' + (food ? 'Shown in the tab bar' : 'Hidden \u2014 nothing logged is deleted') + '</div></div>' +
+      '<button class="chip sm' + (food ? ' on' : '') + '" data-act="toggle-food">' +
+        (food ? 'on' : 'off') + '</button></div>');
 }
 
 function foodsCard() {
@@ -187,6 +193,11 @@ export default {
             ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister())))
             : null
         ]).catch(() => {}).then(() => location.reload(true));
+        break;
+      case 'toggle-food':
+        db.prefs.showFood = !db.prefs.showFood;
+        save(); rerender();
+        toast(db.prefs.showFood ? 'Food tab shown' : 'Food tab hidden');
         break;
       case 'toggle-day': {
         const d = +node.getAttribute('data-d');

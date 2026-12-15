@@ -17,9 +17,15 @@ const TABS = [
   ['progress', 'Progress', ICON.progress]
 ];
 
+// Tabs the user has switched off are not rendered and cannot be navigated to.
+// TABS stays whole so the order is one list, not two.
+const HIDEABLE = { food: () => db.prefs && db.prefs.showFood };
+export const visibleTabs = () => TABS.filter(t => !HIDEABLE[t[0]] || HIDEABLE[t[0]]());
+
 export const state = { view: 'today', ctx: {} };
 
 export function go(view, ctx) {
+  if (HIDEABLE[view] && !HIDEABLE[view]()) view = 'today';
   state.view = view;
   state.ctx = ctx || {};
   closeSheet();
@@ -29,20 +35,24 @@ export function go(view, ctx) {
 
 // The tab bar is built once and never re-rendered: replacing the nodes would
 // restart the pill at its new home instead of sliding it there.
-let tabsBuilt = false;
+let tabsBuilt = '';
 function paintTabs() {
   const bar = $tabs();
-  if (!tabsBuilt) {
+  const tabs = visibleTabs();
+  const sig = tabs.map(t => t[0]).join();
+  if (tabsBuilt !== sig) {
     // Icons only. The name is still announced to assistive tech and shown on
     // a long press, it just no longer crowds the pill.
-    bar.innerHTML = '<span class="pill" id="tabpill"></span>' + TABS.map(t =>
+    bar.style.gridTemplateColumns = 'repeat(' + tabs.length + ', 1fr)';
+    bar.innerHTML = '<span class="pill" id="tabpill"></span>' + tabs.map(t =>
       '<button class="tab" data-tab="' + t[0] + '" aria-label="' + t[1] + '" title="' + t[1] + '">' +
         '<span class="ico"><span class="out">' + t[2] + '</span>' +
         '<span class="fill">' + (ICON_FILL[t[0]] || t[2]) + '</span></span></button>').join('');
-    tabsBuilt = true;
+    tabsBuilt = sig;
+    pillAt = null;          // the pill has no old home to slide from
   }
   const buttons = [...bar.querySelectorAll('.tab')];
-  const i = TABS.findIndex(t => t[0] === state.view);
+  const i = tabs.findIndex(t => t[0] === state.view);
   buttons.forEach((b, k) => b.classList.toggle('on', k === i));
   movePill(buttons[i]);
 }
