@@ -457,6 +457,28 @@ main {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
+/* ---------- the opened number ---------- */
+/* The headline is a button, but it must not read as one: no fill, no border,
+   just the chevron saying there is more behind it. */
+.hero-open {
+  display: block; width: 100%; padding: 6px 0 0;
+  background: none; border: 0; color: inherit; text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.hero-open:active { opacity: .62; }
+.hero-open .chev { font-size: 15px; color: var(--dim); margin-left: 2px; }
+
+.fatsheet { display: flex; align-items: center; gap: 18px; }
+.fatsheet svg { flex: none; }
+.fatsheet .big { font-size: 42px; }
+
+.seglist { margin-top: 18px; border-top: 1px solid var(--hair); }
+.seglist > .row {
+  padding: 12px 0; align-items: baseline;
+  border-bottom: 1px solid var(--hair);
+}
+.seglist > .row:last-child { border-bottom: 0; }
+
 /* ---------- sheet ---------- */
 
 .scrim {

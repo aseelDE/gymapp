@@ -1,6 +1,6 @@
 import { db, save, upsertScans, deleteScan } from './store.js';
 import { parseBoditraxCsv } from './boditrax.js';
-import { bodyMapCard, hasSegments } from './bodymap.js';
+import { bodyMapCard, hasSegments, REGIONS, COLOR } from './bodymap.js';
 import * as C from './calc.js';
 import { num, n, signed, esc, ICON, sheet, closeSheet, toast, confirmSheet } from './ui.js';
 import { lineChart, dataTable } from './charts.js';
@@ -144,16 +144,17 @@ function fatHero() {
     '</div>';
 
   return '<section class="readout">' +
-    '<div style="text-align:center;padding-top:6px">' +
+    '<button class="hero-open" data-act="open-fat" ' +
+        'aria-label="Open the fat mass breakdown">' +
       '<div class="big num">' + n(s.fatMassKg, 1) + '<span class="unit">kg</span></div>' +
-      '<div class="label">fat mass</div>' +
+      '<div class="label">fat mass <span class="chev">\u203a</span></div>' +
       (since && (since.fat != null || since.muscle != null)
         ? '<div class="label" style="margin-top:4px">' +
           [since.fat != null ? '<span class="num">' + signed(since.fat, 1) + ' kg</span> fat' : null,
            since.muscle != null ? '<span class="num">' + signed(since.muscle, 1) + ' kg</span> muscle' : null]
             .filter(Boolean).join(' \u00b7 ') + ' since ' + C.prettyDate(since.from) + '</div>'
         : '') +
-    '</div>' +
+    '</button>' +
     strip +
     '<div class="meta" style="margin-top:16px">' +
       '<div><div class="v num">' + n(C.currentWeight(), 1) + '</div><div class="label">scale kg</div></div>' +
@@ -177,6 +178,60 @@ function scaleHero() {
       '<div class="label" style="margin-top:6px">No scan yet \u2014 fat and muscle are unknown.</div>' +
     '</div>' +
   '</section>';
+}
+
+// Tapping the headline opens the number rather than a form: the same fat mass,
+// drawn into the body it was measured from and broken out by region. The
+// silhouette is the one the body map uses, clipped as a single shape and filled
+// to the fat share, so the picture and the percentage are the same statement.
+// Regions the scan did not measure are listed as unmeasured, never as zero.
+function fatSheet(rerender) {
+  const s = C.latestScan();
+  if (!s || s.fatMassKg == null) return;
+
+  const bf = s.bodyFatPct;
+  const seg = (s.segments && s.segments.fat) || null;
+  const shape = REGIONS.map(r => r.d).join(' ');
+  const top = 60, bot = 396;                      // the silhouette's own extent
+  const y = bf == null ? bot : bot - (bot - top) * Math.min(100, bf) / 100;
+
+  const body =
+    '<div class="fatsheet">' +
+      '<svg viewBox="26 54 148 348" width="104" height="244" role="img" aria-label="' +
+          (bf == null ? 'Body outline' : 'Body outline filled to ' + n(bf, 1) + ' percent') + '">' +
+        '<defs><clipPath id="fs-clip"><path d="' + shape + '"></path></clipPath></defs>' +
+        '<path d="' + shape + '" fill="rgba(255,255,255,.11)"></path>' +
+        '<g clip-path="url(#fs-clip)">' +
+          '<rect x="0" y="' + y.toFixed(1) + '" width="200" height="' + (bot - y).toFixed(1) +
+            '" fill="' + COLOR.fat + '"></rect>' +
+        '</g>' +
+      '</svg>' +
+      '<div class="grow">' +
+        '<div class="big num">' + n(s.fatMassKg, 1) + '<span class="unit">kg</span></div>' +
+        (bf != null
+          ? '<div class="label" style="margin-top:6px"><span class="num">' + n(bf, 1) +
+            '%</span> of bodyweight</div>' : '') +
+        (s.muscleMassKg != null
+          ? '<div class="label" style="margin-top:4px"><span class="num">' +
+            n(s.muscleMassKg, 1) + '</span> kg muscle alongside it</div>' : '') +
+      '</div>' +
+    '</div>' +
+    (seg
+      ? '<div class="seglist">' + REGIONS.map(r =>
+          '<div class="row between"><span class="label">' + r.label + '</span>' +
+          (seg[r.id] != null
+            ? '<span class="v num">' + n(seg[r.id], 1) + '<span class="unit"> kg</span></span>'
+            : '<span class="label dim">not measured</span>') + '</div>').join('') + '</div>'
+      : '<div class="tiny dim" style="margin-top:14px">This scan carries no per-region figures, ' +
+        'so there is nothing to break the total into.</div>') +
+    '<div class="tiny dim" style="margin-top:14px">Measured ' + C.prettyDate(s.date) + '.</div>' +
+    '<button class="btn primary block" style="margin-top:16px" data-fs="import">Import a scan</button>';
+
+  sheet('Fat mass', body, { onMount(node) {
+    node.querySelector('[data-fs="import"]').addEventListener('click', () => {
+      closeSheet(); pickCsv(rerender);
+    });
+  } });
 }
 
 function plateauCard() {
@@ -345,6 +400,7 @@ export default {
   act(name, node, rerender) {
     switch (name) {
       case 'import-csv': pickCsv(rerender); break;
+      case 'open-fat': fatSheet(rerender); break;
       case 'bm-metric': bm.metric = node.getAttribute('data-v'); bm.sel = null; rerender(); break;
       case 'bm-mode': bm.mode = node.getAttribute('data-v'); rerender(); break;
       case 'bm-pick': {

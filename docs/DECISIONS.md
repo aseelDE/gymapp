@@ -532,3 +532,21 @@ now opens Body: the big number, the change in fat and muscle since the first
 scan, the composition strip with the goal notch, and scale / muscle / visceral
 beneath. Body is the screen that owns the number, and the Weight tile on Today
 is two taps from it.
+
+**D62 — A number opens into the body it was measured from.**
+The last board in the redesign that had no code behind it. Tapping the fat-mass
+headline on Body opens a sheet holding the same number, the silhouette filled
+to the fat share, and the five regions it divides into.
+
+It reuses the body-map silhouette and its waterline convention rather than a
+second drawing, so the picture and the percentage are one statement: fill height
+*is* the datum, here and in the map below. The regions are listed in kilograms
+because they sum to the headline — anyone can check it.
+
+A region the scan did not measure reads **not measured**, never `0.0`. A scan
+with no segments at all says so instead of showing an empty list, and the only
+action in the sheet is **Import a scan**, because that is the single thing that
+would change any of these numbers.
+
+The headline is a button with no fill and no border. It must stay a readout; a
+chevron is enough to say there is more behind it.

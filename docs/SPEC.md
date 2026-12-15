@@ -150,6 +150,17 @@ with the per-limb values beneath it). They are grouped apart so the separation
 between what the app acts on and what it merely reports stays visible. BMI's
 delta is grey; the rest colour by whether the move is the welcome one.
 
+### The fat-mass sheet
+
+Tapping the headline opens it. The same number, the silhouette filled to the
+fat share of bodyweight, and the five regions beneath it in kilograms — they
+sum to the headline. A region the scan did not measure reads **not measured**.
+A scan carrying no segments says so rather than showing an empty list.
+
+The only action is **Import a scan**, which closes the sheet and opens the file
+picker. The headline itself is a readout with a chevron, not a button that
+looks like one.
+
 ### Body map
 
 Below the latest scan, when a scan carries segmental data. An anatomical
