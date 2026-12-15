@@ -9,7 +9,7 @@ iPhone as a home-screen web app. No backend, no accounts, no sync.
 | Document | Holds |
 |---|---|
 | `docs/SPEC.md` | screens, flows, behaviour |
-| `docs/DATA-MODEL.md` | localStorage schema v1 + seeded defaults |
+| `docs/DATA-MODEL.md` | localStorage schema v3 + seeded defaults |
 | `docs/CALCULATIONS.md` | every formula, with the user's real numbers |
 | `docs/DESIGN.md` | design tokens, components, motion, chart specs |
 | `docs/DECISIONS.md` | decision log + rejected alternatives and why |

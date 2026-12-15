@@ -43,10 +43,19 @@ afterwards. GitHub Pages is the chosen host.
 
 From then on it launches like a native app and works in airplane mode.
 
+The installed app has **its own storage**, separate from Safari's. Anything
+entered in Safari before installing — scans, weights, meals — is not there and
+has to be imported again. Treat the installed app as the only copy.
+
 ## Updating it
 
-Push the change, then open the app on the phone once while online. It will
-pick up the new version — provided `CACHE_VERSION` in `sw.js` was bumped.
+Push the change, then open the app on the phone once while online. It checks
+for a new version whenever it returns to the foreground and reloads itself
+once that version takes over — provided `CACHE_VERSION` in `sw.js` was bumped.
+
+**Settings › About** names the running build. If it is behind what you pushed,
+**Reinstall the latest version** on the same card drops every cached file and
+fetches the app again; it does not touch your data.
 
 ## Backups
 

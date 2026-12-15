@@ -3,6 +3,11 @@
 One `localStorage` key, one JSON document, accessed only through
 `js/store.js`. Dates are `YYYY-MM-DD` local strings throughout.
 
+**The installed app and Safari do not share this.** iOS gives a Home Screen
+web app its own storage container, so data entered in Safari is invisible to
+the installed app and the other way round. The installed app is the master
+copy; move anything else across with Export and Import.
+
 ```
 localStorage key:  gymapp.v1
 ```

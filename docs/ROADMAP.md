@@ -63,6 +63,20 @@ each stage is testable on its own.
 - Pre-plan scans excluded from rate learning (D40); long goal pinned at 79.2 kg.
 - `js/bodymap.js`: anatomical silhouette on a calibrated scale (D42).
 
+## Stage 9 — What the hero says, and getting changes onto the phone  *(done 12 Dec 2026)*
+- Show every figure the scan carries: BMI, fat-free mass, the two Boditrax
+  indices and phase angle, grouped apart as "Also measured" (D45). BMI derived
+  at display rather than read from the export (D46).
+- Replace the goal countdown and its arc with fat mass (D48) and a composition
+  strip that marks a goal without projecting one (D49).
+- Mark the mid goal by default, switchable in Settings › Today screen (D52).
+- Restart the weight trend after 21 days of silence (D50).
+- Self-updating: reload when a new worker takes over (D47), fetch past the HTTP
+  cache (D51), and a reinstall button for when a cache will not let go.
+- Pin the shell to the layout viewport instead of `dvh` (D53) and lower the tab
+  island to clear the home indicator without a gap (D54).
+- Schema v3: `prefs.heroGoal`.
+
 ## Known follow-ups, deliberately not in v1
 - Validate the water teal for colour-blind separation on `#191919`.
 - "Before the program" divider on the Progress fat/muscle chart.
