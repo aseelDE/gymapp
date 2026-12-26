@@ -77,6 +77,15 @@ each stage is testable on its own.
   island to clear the home indicator without a gap (D54).
 - Schema v3: `prefs.heroGoal`.
 
+## Stage 10 — Dinner from the weekly boxes  *(done 26 Dec 2026)*
+- Schema v5: Healthy Meals menu in the library with carbs and fat, `mealPlan`,
+  `boxes`, `prefs.foodScope`; Food tab back on (D63).
+- Food screen: one-tap dinner from the fridge, portions, This-week card with
+  stock and SAR spent, Add-boxes sheet (D63, D66).
+- Doubtful menu rows marked for checking (D64); Settings › Foods edits any food.
+- Measured TDEE and the plateau intake checks stand down while only dinner is
+  logged (D65).
+
 ## Known follow-ups, deliberately not in v1
 - Validate the water teal for colour-blind separation on `#191919`.
 - "Before the program" divider on the Progress fat/muscle chart.

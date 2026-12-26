@@ -194,6 +194,7 @@ export function tdee() {
 
 // docs CALCULATIONS § 4
 export function measuredTdee() {
+  if (!intakeTracked()) return null;          // dinner alone is not intake (D65)
   const scans = db.scans.filter(s => s.fatMassKg != null)
                         .sort((a, b) => a.date < b.date ? -1 : 1);
   if (scans.length < 2) return null;
@@ -390,21 +391,87 @@ const round10 = n => Math.round(n / 10) * 10;
 
 // ---- food ------------------------------------------------------------------
 
+// docs CALCULATIONS § 13. Carbs and fat are optional on a food: the seeded
+// staples only ever carried kcal and protein.
+export function foodMacros(f, qty) {
+  if (!f) return { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  return { kcal: f.kcalPerUnit * qty, protein: (f.proteinPerUnit || 0) * qty,
+           carbs: (f.carbsPerUnit || 0) * qty, fat: (f.fatPerUnit || 0) * qty };
+}
+const addMacros = (a, b) => ({ kcal: a.kcal + b.kcal, protein: a.protein + b.protein,
+                               carbs: a.carbs + b.carbs, fat: a.fat + b.fat });
+const food = id => db.foods.find(x => x.id === id) || null;
+
+export function itemsMacros(items) {
+  return (items || []).reduce((t, it) => addMacros(t, foodMacros(food(it.foodId), it.qty)),
+                              { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+}
+
 export function mealTotals(date) {
-  let kcal = 0, protein = 0, meals = 0, home = 0;
+  let t = { kcal: 0, protein: 0, carbs: 0, fat: 0 }, meals = 0, home = 0;
   for (const m of db.meals.filter(x => x.date === date)) {
     meals++;
     if (m.homeCooked) home++;
-    for (const it of m.items || []) {
-      const f = db.foods.find(x => x.id === it.foodId);
-      if (!f) continue;
-      kcal += f.kcalPerUnit * it.qty;
-      protein += f.proteinPerUnit * it.qty;
-    }
+    t = addMacros(t, itemsMacros(m.items));
   }
-  return { kcal, protein, meals, home };
+  return { ...t, meals, home };
 }
-export const kcalOn = date => mealTotals(date).kcal;
+
+// Is a day's food log the whole day's intake? Only when every meal is tracked.
+// While the user logs dinner alone (prefs.foodScope 'dinner', D65), no formula
+// may read the food log as what was eaten that day.
+export const intakeTracked = () => (db.prefs && db.prefs.foodScope) === 'full';
+export const kcalOn = date => intakeTracked() ? mealTotals(date).kcal : 0;
+
+// The label's calories against 4/4/9 from its own macros. A gap over 10 % means
+// one of the numbers on the menu is wrong; the user corrects it from the box.
+export function macroCheck(f, per = 150) {
+  if (!f || !f.group || f.carbsPerUnit == null || f.fatPerUnit == null) return null;
+  const label = f.kcalPerUnit * per;
+  const fromMacros = (4 * f.carbsPerUnit + 4 * f.proteinPerUnit + 9 * f.fatPerUnit) * per;
+  const off = label ? Math.abs(fromMacros - label) / label : 0;
+  return { label, fromMacros, off, flagged: off > 0.10 };
+}
+
+// ---- boxes (docs CALCULATIONS § 13) ----------------------------------------
+
+export function boxMacros(b) {
+  return addMacros(foodMacros(food(b.proteinId), b.proteinG), foodMacros(food(b.carbId), b.carbG));
+}
+export function boxLabel(b) {
+  const p = food(b.proteinId), c = food(b.carbId);
+  return (p ? p.name : 'removed food') + ' + ' + (c ? c.name : 'removed food');
+}
+
+// Boxes still in the fridge, one row per protein + carb + size, oldest first so
+// the box bought earliest is the one a tap eats.
+export function boxStock() {
+  const groups = new Map();
+  for (const b of db.boxes || []) {
+    if (b.status !== 'stocked') continue;
+    const k = b.proteinId + '|' + b.carbId + '|' + b.proteinG + '|' + b.carbG;
+    if (!groups.has(k)) groups.set(k, { key: k, ids: [], sample: b });
+    groups.get(k).ids.push(b.id);
+  }
+  return [...groups.values()];
+}
+
+// Spending is counted on the day a box is bought, by Saturday-to-Friday week.
+// A box thrown away still cost what it cost.
+export function boxWeek(anyDate = today()) {
+  const start = weekStart(anyDate), end = addDays(start, 6);
+  const bought = (db.boxes || []).filter(b => b.boughtOn >= start && b.boughtOn <= end);
+  const eatenOn = b => (db.meals.find(m => m.id === b.mealId) || {}).date || '';
+  const eaten = (db.boxes || []).filter(b => b.status === 'eaten' &&
+    eatenOn(b) >= start && eatenOn(b) <= end);
+  return {
+    start, end,
+    bought: bought.length,
+    spend: bought.reduce((s, b) => s + (b.price || 0), 0),
+    eaten: eaten.length,
+    discarded: bought.filter(b => b.status === 'discarded').length
+  };
+}
 
 export function homeCookedPct(days = 28) {
   const from = addDays(today(), -(days - 1));
@@ -644,6 +711,11 @@ export function plateauCheck() {
   const flat = Math.abs(now - then) < 0.4;
   if (!flat) return null;
 
+  if (!intakeTracked()) {
+    return { kind: 'unverified', logged: 0,
+             text: 'Weight has not moved in 14 days. Only dinner is logged, so the app '
+                   + 'cannot tell whether intake is on target. Hold the plan and keep weighing.' };
+  }
   let logged = 0, sum = 0;
   for (let i = 0; i < 14; i++) {
     const k = kcalOn(addDays(today(), -i));

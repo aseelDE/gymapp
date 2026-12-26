@@ -260,6 +260,8 @@ off the measured figure.
 
 **Preconditions** — show nothing until all are met:
 
+- `prefs.foodScope` is `'full'`. While only dinner is logged it is `'dinner'`
+  and this section is switched off entirely (§ 13, D65)
 - ≥ 14 days since the comparison scan
 - food logged on ≥ 80 % of those days
 - ≥ 2 scans with a `fatMassKg` value
@@ -496,6 +498,11 @@ hasn't moved in 14 days, but food was only logged on 6 of them — log a full we
 before changing anything."* Distinguishing "the diet stopped working" from "the
 diet stopped being followed" is the entire point.
 
+While only dinner is logged (§ 13) preconditions 2 and 3 cannot be tested, and
+the card says that instead: *"Only dinner is logged, so the app cannot tell
+whether intake is on target. Hold the plan and keep weighing."* It never offers
+the cut or the break on intake it cannot see.
+
 Water-weight noise is excluded by using the EWMA trend, never raw weights.
 
 ---
@@ -608,3 +615,66 @@ of muscle lowers the fat allowed at 92 kg from 24.7 kg to 22.7 kg, and the
 notch slides left: the same scale weight is a harder target on a leaner body.
 Returns null if lean mass already exceeds the target weight, in which case the
 notch is not drawn rather than drawn at zero.
+
+---
+
+## 13. Dinner boxes
+
+### Macros of a food and a box
+
+Every food stores figures per unit, so any quantity is one multiplication.
+Menu rows are per 150 g:
+
+```
+perUnit = menuValue ÷ 150
+Tandoori Chicken: 287 kcal ÷ 150 = 1.913 kcal/g    40.8 g ÷ 150 = 0.272 g protein/g
+Brown Rice:       168 kcal ÷ 150 = 1.120 kcal/g     5.0 g ÷ 150 = 0.033 g protein/g
+
+box = protein × proteinG + carb × carbG              (both 200 g)
+    = 1.913 × 200 + 1.120 × 200 = 382.7 + 224.0 = 607 kcal
+      0.272 × 200 + 0.033 × 200 =  54.4 +   6.7 =  61 g protein
+```
+
+A portion multiplies both box items: ¾ of that box is 455 kcal, 46 g protein.
+
+### Price and spending
+
+```
+boxPrice = 10.80 (150 g + 150 g) + 3.80 (+50 g on each)  = SAR 14.60
+weekSpend = Σ price of boxes with boughtOn in Sat … Fri
+          = 4 × 14.60 = SAR 58.40                     (week of 26 Dec 2026)
+```
+
+Counted on the day bought, not the day eaten: the money left on Saturday. A box
+thrown away still counts; one added by mistake is deleted and does not. Each box
+keeps the price it was bought at, so changing `mealPlan.boxPrice` never rewrites
+a past week.
+
+### Checking a menu row
+
+```
+fromMacros = 4·carbs + 4·protein + 9·fat        (per 150 g)
+flagged    = |fromMacros − kcal| ÷ kcal > 10 %
+```
+
+On the menu as received: Fish with Hot Pepper 120 vs 150, Spinach Pasta 180 vs
+220, Grilled Potatoes 207 vs 164, White Rice 212 vs 187, and White Rice with
+Vegetables (identical) are flagged. Kabsa Rice (7 %), Mashed Potatoes (9 %),
+Sweet Potato (8 %) and Apollo Chicken (7 %) sit just inside. Chicken Biryani
+passes the arithmetic but carries a written note: it is Grilled Chicken's row
+with 0 g carbs, a copy error the formula cannot see.
+
+### What dinner-only logging may not be used for
+
+```
+intakeTracked = prefs.foodScope === 'full'
+kcalOn(date)  = intakeTracked ? Σ meal kcal : 0
+```
+
+Every formula that reads food as *the day's intake* goes through `kcalOn`:
+measured TDEE (§ 4) and the plateau check (§ 11). With dinner alone, a 600 kcal
+day would read as a 1,500 kcal deficit — measured TDEE would come out near
+1,300 kcal and drag the calorie target to its floor. So both stand down while
+`foodScope` is `'dinner'`. The dinner numbers are still stored in full and still
+shown on the Food screen; they are simply never treated as the whole day.
+

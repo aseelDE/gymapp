@@ -550,3 +550,57 @@ would change any of these numbers.
 
 The headline is a button with no fill and no border. It must stay a readout; a
 chevron is enough to say there is more behind it.
+
+**D63 — Food tracks dinner, from the boxes bought on Saturday.**
+Dinner is Healthy Meals boxes bought each Saturday for Sunday to Thursday —
+one protein and one carb, both upgraded to 200 g. Lunch is eaten at work and
+cannot be measured, so the user chose to leave it out entirely rather than
+estimate it; breakfast and snacks go too. The Food tab comes back on (it was
+hidden by D55 because nothing was being logged; now something is).
+
+The screen is built around the fridge, not around a form: on Saturday the
+week's boxes are entered once, and each night dinner is **one tap** on the box
+eaten, with Undo — the same rule as attendance. A dinner that was not a box
+still goes through the library search.
+
+*Rejected:* a four-slot day with lunch and breakfast left empty — four empty
+slots a day is the standing reproach D55 hid the screen to avoid. *Rejected:*
+planning boxes onto days. The week of 26 Dec had four boxes for five days
+because of travel; counting boxes needs no plan to be rearranged.
+
+**D64 — The menu goes in as received, and its doubtful rows are marked.**
+The 20 items are imported verbatim from the spreadsheet, per gram from its
+per-150 g rows, with carbs and fat (new optional fields on any food). Several
+rows do not add up — their macros give a calorie figure more than 10 % from the
+stated one — and one, Chicken Biryani, is plainly Grilled Chicken's row copied
+with the carbs zeroed. The app marks them with a **check** badge and the reason
+instead of silently correcting them: only the box label knows the true numbers.
+Saving the food clears the mark.
+
+*Rejected:* recomputing kcal from macros. It would be confidently wrong
+whenever the macro is the bad number rather than the calories.
+
+**D65 — Dinner alone is never read as a day's intake.**
+`prefs.foodScope = 'dinner'` switches off every calculation that treats the
+food log as what was eaten that day: measured TDEE and the plateau check's
+intake conditions. Left on, a 600 kcal dinner would read as a day at a third of
+the budget, measured TDEE would come out near 1,300 kcal, and the calorie target
+would fall to its floor — the app would be advising on numbers it does not have.
+For the same reason the Food screen shows dinner's own figures and no bar
+against the daily target.
+
+The targets themselves are unaffected: they come from BMR and steps until there
+is a full food log to measure against. `foodScope` has no switch yet; it becomes
+`'full'` only if lunch is ever tracked.
+
+*Rejected:* estimated lunch buttons (light / normal / heavy) and a "dinner
+budget" (target minus an assumed lunch). Both put a guess into the one place the
+app is meant to be measured.
+
+**D66 — Spending is counted on the day a box is bought.**
+Each box records the price it was bought at (SAR 14.60 = 10.80 + 3.80 for the
+200 g upgrade), and the week's spend is the sum over boxes bought in that
+Saturday-to-Friday week. A box thrown away still cost money and still counts; a
+box entered by mistake is deleted. Prices live in **Settings › Foods** and apply
+only to boxes added afterwards.
+

@@ -636,3 +636,17 @@ text.bm-val.on { fill:var(--bone); }
 .bm-step button:disabled { opacity:.25; }
 
 @media (prefers-reduced-motion: reduce) { .bm-fill { transition:none; } }
+
+/* ---------- food: dinner and the week's boxes ---------- */
+
+.macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.mac { background: var(--g-900); border: 1px solid var(--hair); border-radius: 12px; padding: 9px 8px; }
+.mac .v { font-size: 18px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.mac .v small { font-size: 11px; color: var(--slate); font-weight: 600; }
+.mac .k { font-size: 11px; color: var(--slate); margin-top: 2px; }
+.qty {
+  width: 76px; padding: 7px 8px; text-align: right;
+  background: var(--g-900); border: 1px solid var(--hair-2); border-radius: 9px;
+}
+.chip.pick { min-height: 44px; }
+.chip.portion { min-height: 44px; padding: 0 16px; }

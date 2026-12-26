@@ -16,7 +16,7 @@ localStorage key:  gymapp.v1
 
 ```jsonc
 {
-  "schema": 3,
+  "schema": 5,
   "meta": {
     "createdAt": "2026-12-11",
     "lastBackupAt": null,
@@ -155,17 +155,41 @@ localStorage key:  gymapp.v1
 
   "foods": [
     { "id": "f_chicken", "name": "Chicken breast", "unit": "g",
-      "kcalPerUnit": 1.65, "proteinPerUnit": 0.31 }
+      "kcalPerUnit": 1.65, "proteinPerUnit": 0.31 },
+    // schema 5: the vendor's menu. Per gram, from the menu's per-150 g rows.
+    { "id": "hm_tandoori", "name": "Tandoori Chicken", "unit": "g",
+      "group": "Healthy Meals",       // absent on everyday foods
+      "section": "protein",           // protein | carb
+      "kcalPerUnit": 1.913, "proteinPerUnit": 0.272,
+      "carbsPerUnit": 0.008, "fatPerUnit": 0.087,   // optional on any food
+      "check": null }                 // a note when the menu row looks wrong
+  ],
+
+  // schema 5. The box size and price used for boxes added from now on.
+  "mealPlan": { "vendor": "Healthy Meals", "proteinG": 200, "carbG": 200,
+                "boxPrice": 14.6, "currency": "SAR" },
+
+  // schema 5. One record per box bought, never grouped in storage.
+  "boxes": [
+    { "id": "b_20261226_1", "boughtOn": "2026-12-26",
+      "proteinId": "hm_tandoori", "carbId": "hm_brown",
+      "proteinG": 200, "carbG": 200, // copied from mealPlan when bought
+      "price": 14.6,                  // ditto: a price change never rewrites history
+      "status": "stocked",            // stocked | eaten | discarded
+      "mealId": null }                // the dinner it became, when eaten
   ],
 
   "meals": [
     {
-      "id": "m_20261214_lunch",
-      "date": "2026-12-14",
-      "slot": "lunch",                // breakfast | lunch | dinner | snack
-      "homeCooked": true,
+      "id": "m_20261227_1",
+      "date": "2026-12-27",
+      "slot": "dinner",               // only dinner is written since schema 5
+      "homeCooked": false,
       "note": "",
-      "items": [ { "foodId": "f_chicken", "qty": 200 } ]
+      "boxId": "b_20261226_1",        // absent when the dinner was not a box
+      "portion": 1,                   // 1 | 0.75 | 0.5, box dinners only
+      "items": [ { "foodId": "hm_tandoori", "qty": 200, "fromBox": true },
+                 { "foodId": "hm_brown",    "qty": 200, "fromBox": true } ]
     }
   ],
 
@@ -192,7 +216,8 @@ localStorage key:  gymapp.v1
     "missedLabel": "Missed",
     "theme": "dark",
     "heroGoal": "mid",
-    "showFood": false
+    "showFood": true,                // schema 4 added it off; schema 5 turns it on
+    "foodScope": "dinner"            // 'dinner' | 'full' — see CALCULATIONS § 13
   }
 }
 ```
@@ -223,6 +248,16 @@ force on that date.
 `g` foods, so 200 g of chicken is `200 × 1.65 = 330 kcal`. Keeps one code path
 for grams, millilitres, pieces and servings.
 
+**Why eating a box writes an ordinary meal.** Every total that reads
+`meals` counts a box dinner without knowing boxes exist, and a dinner that was
+not a box looks the same. The box keeps `mealId`, the meal keeps `boxId`;
+removing the meal returns the box to `stocked`. `fromBox` marks the two items a
+portion change rescales, so an extra item added beside them is left alone.
+
+**Why one record per box.** Eating, throwing away and counting all happen one
+box at a time; a quantity field would need splitting on every one of them. The
+screen groups boxes by protein + carb + size for display only.
+
 **IDs** are string keys generated locally (`prefix_date_counter`). No UUID
 dependency, and they stay readable when inspecting a backup by hand.
 
@@ -232,6 +267,18 @@ dependency, and they stay readable when inspecting a backup by hand.
 functions; on load, any document with a lower `schema` is passed through each
 newer migration in turn and saved back. A migration never deletes a field it
 does not understand, so a backup taken on a newer version can still be read.
+
+### Schema history
+
+| → | Adds |
+|---|---|
+| 2 | segmental scans, `dismissedScans` |
+| 3 | `prefs.heroGoal` |
+| 4 | `prefs.showFood` (off) |
+| 5 | menu foods with carbs/fat, `mealPlan`, `boxes`, `prefs.foodScope`; Food on |
+
+The 4 → 5 migration adds a menu food only if its id is missing, so it never
+overwrites a corrected row.
 
 ## Export format
 

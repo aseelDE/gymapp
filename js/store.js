@@ -1,6 +1,6 @@
 // Storage. Nothing else in the app touches localStorage directly.
 const KEY = 'gymapp.v1';
-const SCHEMA = 4;
+const SCHEMA = 5;
 
 const FOODS = [
   ['Chicken breast',      'g',     1.65,  0.310],
@@ -23,6 +23,51 @@ const FOODS = [
   ['Apple',               'piece', 95,    0.500],
   ['Whey protein scoop',  'piece', 120,   24.000]
 ];
+
+// The Healthy Meals menu, verbatim from docs/healthy_meals_nutrition_ar_en.xlsx.
+// Every row is per 150 g, so the per-gram figures divide by 150. Two rows look
+// wrong in the sheet itself and carry a `check` note so the user can correct
+// them from the box label; the rest are flagged at display time when their
+// macros do not add up to their calories (calc.macroCheck).
+// id, name, section, kcal, carbs, protein, fat, check
+const MENU = [
+  ['hm_fajita',    'Chicken Fajita',            'protein', 579, 5.7,  34.5, 46.5],
+  ['hm_butter',    'Butter Chicken',            'protein', 353, 8.3,  24.8, 24.5],
+  ['hm_grilled',   'Grilled Chicken',           'protein', 187, 0,    41.4, 2.1],
+  ['hm_biryani',   'Chicken Biryani',           'protein', 184, 0,    40.5, 2,
+    'Almost the same figures as Grilled Chicken, with 0 g carbs. Probably a copy error in the sheet.'],
+  ['hm_apollo',    'Apollo Chicken',            'protein', 210, 1.6,  30.9, 7.2],
+  ['hm_tandoori',  'Tandoori Chicken',          'protein', 287, 1.2,  40.8, 13.1],
+  ['hm_curry',     'Chicken Curry',             'protein', 291, 4.5,  28.4, 17.8],
+  ['hm_hawaiian',  'Hawaiian Chicken',          'protein', 193, 10.3, 14,   10.7],
+  ['hm_fishtom',   'Fish in Tomato Sauce',      'protein', 227, 5.5,  35.6, 6.3],
+  ['hm_fishpep',   'Fish with Hot Pepper',      'protein', 150, 4,    13,   5.8],
+  ['hm_white',     'White Rice',                'carb',    187, 45,   8,    0],
+  ['hm_whiteveg',  'White Rice with Vegetables','carb',    187, 45,   8,    0,
+    'Identical to plain White Rice in the sheet.'],
+  ['hm_brown',     'Brown Rice',                'carb',    168, 30,   5,    3],
+  ['hm_biryrice',  'Biryani Rice',              'carb',    223, 48,   6,    0.5],
+  ['hm_kabsa',     'Kabsa Rice',                'carb',    223, 45,   6,    0.5],
+  ['hm_redpasta',  'Red Pasta',                 'carb',    165, 32.6, 6.1,  1.3],
+  ['hm_spinpasta', 'Spinach Pasta',             'carb',    220, 33.2, 9.9,  0.8],
+  ['hm_sweetpot',  'Sweet Potato',              'carb',    143, 30,   3,    0],
+  ['hm_mashed',    'Mashed Potatoes',           'carb',    200, 36,   6,    1.5],
+  ['hm_grillpot',  'Grilled Potatoes',          'carb',    164, 39,   6,    3]
+];
+const MENU_G = 150;
+export const VENDOR = 'Healthy Meals';
+
+function menuFoods() {
+  return MENU.map(m => ({
+    id: m[0], name: m[1], unit: 'g', group: VENDOR, section: m[2],
+    kcalPerUnit: m[3] / MENU_G, carbsPerUnit: m[4] / MENU_G,
+    proteinPerUnit: m[5] / MENU_G, fatPerUnit: m[6] / MENU_G,
+    check: m[7] || null
+  }));
+}
+
+// One protein + one carb, both upgraded to 200 g: SAR 10.80 + 3.80.
+const MEAL_PLAN = () => ({ vendor: VENDOR, proteinG: 200, carbG: 200, boxPrice: 14.6, currency: 'SAR' });
 
 // name, group, kind, repRange
 const EXERCISES = [
@@ -91,15 +136,17 @@ function seed() {
     dismissedScans: [],
     foods: FOODS.map((f, i) => ({
       id: 'f' + i, name: f[0], unit: f[1], kcalPerUnit: f[2], proteinPerUnit: f[3]
-    })),
+    })).concat(menuFoods()),
     meals: [],
+    boxes: [],
+    mealPlan: MEAL_PLAN(),
     days: [],
     bodyweight: [],
     exerciseLibrary: EXERCISES.map(e => ({
       name: e[0], group: e[1], kind: e[2], repRange: e[3],
       incrementKg: e[2] === 'lower' ? 5 : 2.5, lastMachine: '', best: null
     })),
-    prefs: { missedLabel: 'Missed', theme: 'dark', heroGoal: 'mid', showFood: false }
+    prefs: { missedLabel: 'Missed', theme: 'dark', heroGoal: 'mid', showFood: true, foodScope: 'dinner' }
   };
 }
 
@@ -135,6 +182,20 @@ MIGRATIONS[2] = doc => {
 MIGRATIONS[3] = doc => {
   doc.prefs = doc.prefs || {};
   if (doc.prefs.showFood === undefined) doc.prefs.showFood = false;
+};
+
+// 4 -> 5: dinner from weekly meal-prep boxes (DECISIONS D63-D66). Adds the
+// vendor's menu to the library without touching foods already there, starts an
+// empty box stock, and turns the Food tab on: the user asked for it back.
+MIGRATIONS[4] = doc => {
+  doc.foods = doc.foods || [];
+  const have = new Set(doc.foods.map(f => f.id));
+  for (const f of menuFoods()) if (!have.has(f.id)) doc.foods.push(f);
+  doc.boxes = doc.boxes || [];
+  doc.mealPlan = doc.mealPlan || MEAL_PLAN();
+  doc.prefs = doc.prefs || {};
+  doc.prefs.showFood = true;
+  if (!doc.prefs.foodScope) doc.prefs.foodScope = 'dinner';
 };
 
 function migrate(doc) {
@@ -294,6 +355,48 @@ export function mealsFor(date) {
 
 export function food(id) {
   return db.foods.find(f => f.id === id) || null;
+}
+
+export function box(id) {
+  return (db.boxes || []).find(b => b.id === id) || null;
+}
+
+// One record per box, so eating, discarding and counting are all per box.
+export function addBoxes(proteinId, carbId, count, boughtOn) {
+  const p = db.mealPlan;
+  for (let i = 0; i < count; i++) {
+    db.boxes.push({ id: newId('b', boughtOn), boughtOn, proteinId, carbId,
+                    proteinG: p.proteinG, carbG: p.carbG, price: p.boxPrice,
+                    status: 'stocked', mealId: null });
+  }
+  db.boxes.sort((a, b) => a.boughtOn < b.boughtOn ? -1 : 1);
+  save();
+}
+
+// Eating a box writes an ordinary dinner meal, so every total that reads meals
+// counts it without knowing boxes exist. The two box items carry fromBox so a
+// portion change rescales them and leaves any extras alone.
+export function eatBox(id, date) {
+  const b = box(id);
+  if (!b || b.status !== 'stocked') return null;
+  const m = { id: newId('m', date), date, slot: 'dinner', homeCooked: false, note: '',
+              boxId: b.id, portion: 1,
+              items: [ { foodId: b.proteinId, qty: b.proteinG, fromBox: true },
+                       { foodId: b.carbId,    qty: b.carbG,    fromBox: true } ] };
+  db.meals.push(m);
+  b.status = 'eaten'; b.mealId = m.id;
+  save();
+  return m;
+}
+
+// Removing a dinner that came from a box puts the box back in the fridge.
+export function removeMeal(mealId) {
+  const m = db.meals.find(x => x.id === mealId);
+  if (!m) return;
+  db.meals = db.meals.filter(x => x.id !== mealId);
+  const b = m.boxId ? box(m.boxId) : null;
+  if (b) { b.status = 'stocked'; b.mealId = null; }
+  save();
 }
 
 export const TODAY = today;

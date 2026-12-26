@@ -99,15 +99,39 @@ function todayCard() {
 }
 
 function foodsCard() {
-  const foods = db.foods.slice().sort((a, b) => a.name < b.name ? -1 : 1);
+  const plan = db.mealPlan;
+  const byName = (a, b) => a.name < b.name ? -1 : 1;
+  const per = f => f.group ? plan.proteinG : f.unit === 'piece' ? 1 : 100;
+  const row = f => {
+    const k = C.macroCheck(f);
+    const warn = f.check || (k && k.flagged);
+    return '<div class="item"><button class="grow" style="text-align:left" data-act="edit-food" data-id="' + f.id + '">' +
+      '<div class="t">' + esc(f.name) + (warn ? ' <span class="badge ember">check</span>' : '') + '</div>' +
+      '<div class="s">' + n(f.kcalPerUnit * per(f), 0) + ' kcal · ' +
+        n(f.proteinPerUnit * per(f), 1) + ' g protein per ' +
+        (f.unit === 'piece' ? 'piece' : per(f) + ' ' + f.unit) + '</div>' +
+      (warn ? '<div class="tiny" style="color:var(--ember);margin-top:2px">' +
+        esc(f.check || 'Macros add up to ' + n(k.fromMacros, 0) + ' kcal per 150 g; the menu says ' + n(k.label, 0) + '.') +
+        '</div>' : '') +
+      '</button>' +
+      '<button class="btn sm ghost" data-act="del-food" data-id="' + f.id + '" aria-label="Delete">' + ICON.trash + '</button>' +
+      '</div>';
+  };
+  const menu = db.foods.filter(f => f.group === plan.vendor);
+  const menuSec = s => menu.filter(f => f.section === s).sort(byName).map(row).join('');
+  const rest = db.foods.filter(f => f.group !== plan.vendor).sort(byName);
   return (
-    '<div class="list">' + foods.map(f =>
-      '<div class="item"><div class="grow"><div class="t">' + esc(f.name) + '</div>' +
-      '<div class="s">' + n(f.kcalPerUnit * (f.unit === 'piece' ? 1 : 100), 0) + ' kcal · ' +
-      n(f.proteinPerUnit * (f.unit === 'piece' ? 1 : 100), 1) + ' g per ' +
-      (f.unit === 'piece' ? 'piece' : '100 ' + f.unit) + '</div></div>' +
-      '<button class="btn sm ghost" data-act="del-food" data-id="' + f.id + '">' + ICON.trash + '</button>' +
-      '</div>').join('') + '</div>' +
+    '<div class="small muted" style="margin-bottom:8px">' + esc(plan.vendor) + ' box</div>' +
+    '<div class="grid3">' +
+      field('Protein (g)', 'number', 'mp.proteinG', plan.proteinG) +
+      field('Carb (g)', 'number', 'mp.carbG', plan.carbG) +
+      field('Price (' + esc(plan.currency) + ')', 'number', 'mp.boxPrice', plan.boxPrice, 0.01) +
+    '</div>' +
+    '<div class="tiny dim" style="margin-top:6px">Applies to boxes you add from now on; boxes already bought keep their price.</div>' +
+    '<div class="small muted" style="margin:16px 0 8px">Proteins</div><div class="list">' + menuSec('protein') + '</div>' +
+    '<div class="small muted" style="margin:16px 0 8px">Carbs</div><div class="list">' + menuSec('carb') + '</div>' +
+    '<div class="small muted" style="margin:16px 0 8px">Other foods</div>' +
+    '<div class="list">' + rest.map(row).join('') + '</div>' +
     '<button class="btn block ghost" style="margin-top:10px" data-act="new-food">' + ICON.plus + ' food</button>');
 }
 
@@ -215,7 +239,7 @@ function wireFields(node) {
     if (t.dataset.k) {
       const [grp, prop] = t.dataset.k.split('.');
       const target = grp === 'p' ? db.profile : grp === 'm' ? db.membership
-                   : grp === 'u' ? db.prefs : null;
+                   : grp === 'u' ? db.prefs : grp === 'mp' ? db.mealPlan : null;
       if (!target) return;
       let v = t.value;
       if (t.type === 'number' || prop === 'activityMultiplier') v = v === '' ? null : +v;
@@ -288,10 +312,16 @@ export default {
         else cfg.auto = true;
         save(); rerender(); break;
       }
-      case 'new-food': newFood(null, rerender); break;
+      case 'new-food': newFood(false, rerender); break;
+      case 'edit-food': {
+        const f = db.foods.find(x => x.id === node.getAttribute('data-id'));
+        if (f) newFood(false, rerender, f);
+        break;
+      }
       case 'del-food': {
         const id = node.getAttribute('data-id');
-        const used = db.meals.some(m => (m.items || []).some(i => i.foodId === id));
+        const used = db.meals.some(m => (m.items || []).some(i => i.foodId === id))
+          || (db.boxes || []).some(b => b.proteinId === id || b.carbId === id);
         confirmSheet('Delete food', used
           ? 'This food appears in meals you have already logged. Those entries will lose their numbers.'
           : 'Remove it from your library.', 'Delete', () => {

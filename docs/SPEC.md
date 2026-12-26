@@ -94,27 +94,58 @@ the picker: calf raise, plank, hanging leg raise.
 
 ## 3. Food
 
-Day-scoped, defaulting to today, with a date strip to move between days.
+**Dinner only** (D63). Lunch is eaten at work and cannot be measured, so it is
+not tracked at all, and neither are breakfast or snacks. Day-scoped, defaulting
+to today, with a date strip to move between days.
 
-- **Header totals** — `1,240 / 2,100 kcal` and `96 / 190 g protein`, each as a
-  progress bar. Protein is given equal visual weight to calories on purpose.
-- **Four meal slots** — breakfast · lunch · dinner · snack. Each lists its items
-  and a `+` button.
-- **Adding an item** — a bottom sheet with a search field over his own food
-  library; two characters is usually enough. Choose the food, enter the
-  quantity, done. A `New food` path in the same sheet adds to the library
-  inline without leaving the flow.
-- **Cooked at home** — a per-meal toggle. Progress reports the percentage of
-  meals cooked at home, since that is an existing good habit worth keeping
-  visible.
-- **Food library** — name, unit (g / ml / piece / serving), kcal per unit,
-  protein per unit. Managed here and in Settings. Seeded with ~15 common items
-  (rice, eggs, chicken breast, yoghurt, dates, olive oil, bread, milk, oats,
-  banana, apple, tuna, lentils, cheese, nuts) so day one is not an empty screen.
-  All editable and deletable.
+### Dinner
+
+- **Not logged yet** — every box in the fridge is listed, one row per protein +
+  carb combination with a `×2` count where there is more than one, each showing
+  kcal and protein. **One tap on a row logs it as tonight's dinner** and shows a
+  toast with Undo. No sheet, no form, no confirmation. The oldest box of that
+  combination is the one used.
+- **Logged** — the box's name, a four-cell readout (kcal · protein · carbs ·
+  fat), portion chips **All of it · ¾ · ½** that rescale the two box items, the
+  items themselves with editable grams, and `+ food` for anything eaten with it.
+  `Undo` removes the dinner and puts the box back in the fridge.
+- **Something else** — a dinner that was not a box (eating out, cooked at home)
+  goes through the library search sheet as before; `New food` adds to the
+  library inline.
+- **No daily total.** Dinner alone is not a day's intake, so the screen never
+  sets it against the calorie target (D65). One quiet line at the foot says so.
+
+### This week — the Saturday shop
+
+Boxes are bought on Saturday for Sunday to Thursday; some weeks fewer (four in
+the week of 26 Dec 2026, travelling Thursday).
+
+- Four cells for the Saturday → Friday week the date falls in: **bought ·
+  eaten · in fridge · SAR spent**. *In fridge* counts every box not yet eaten,
+  whichever week it was bought in, because a leftover is still there.
+- The stock list, one row per combination, with a trash button that asks one
+  thing: **Thrown away** (still counted in spending) or **Added by mistake**
+  (removed, not counted).
+- **Add boxes** opens a sheet: protein chips, carb chips (the vendor's menu),
+  a box-count stepper, the purchase date (today by default), and a live line —
+  `607 kcal · 61 g protein a box · 2 × SAR 14.60 = 29.20 SAR`. The sheet stays
+  open after each add so several combinations take one visit; `Done` closes it.
+
+### Food library
+
+Name, unit (g / ml / piece), and kcal, protein, carbs and fat per unit (carbs
+and fat optional). Seeded with the **Healthy Meals** menu — 10 proteins and 10
+carbs from `docs/healthy_meals_nutrition_ar_en.xlsx` — plus ~19 staples. Edited
+in **Settings › Foods**, which groups the menu into Proteins and Carbs, holds
+the box sizes and price, and opens any food for editing on tap. Menu items are
+edited per 150 g, the basis the menu prints.
+
+A menu row whose numbers look wrong carries an ember **check** badge and a line
+saying why (D64): either a note written at import, or its macros adding up to
+more than 10 % away from its calories. Saving the food clears the note.
 
 Offline means there is no barcode scanner and no nutrition database. The
-library *is* the database, and it pays for itself after the first two weeks.
+library *is* the database.
 
 ### Daily log
 
@@ -318,8 +349,8 @@ edited on the Body tab; Settings only chooses which one is marked.
 
 ### Hiding a screen
 
-**Settings › Screens › Food tab** switches the Food screen off and on; it is
-off by default (D55). A hidden tab is absent from the tab bar, which regrids to
+**Settings › Screens › Food tab** switches the Food screen off and on. It was
+off by default (D55) and is on since dinner tracking began (D63). A hidden tab is absent from the tab bar, which regrids to
 the remaining four, and cannot be navigated to — `go('food')` lands on Today.
 Nothing is deleted: meals, the food library and the calorie and protein targets
 all carry on, and turning it back on restores the screen with its history.
